@@ -60,7 +60,13 @@ export function createServices(config: Config, opts: ServiceOptions): Services {
     ...(mock ? [mock] : []),
   ];
   const manager = new ProviderManager(providers, quota, () => settings.get(), config.providers, now);
-  const hub = new PollingHub({ manager, settings: () => settings.get(), log: opts.log, now, idleGraceMs: opts.idleGraceMs });
+  const hub = new PollingHub({
+    manager,
+    settings: () => settings.get(),
+    log: opts.log,
+    now,
+    idleGraceMs: opts.idleGraceMs,
+  });
   settings.onChange(() => hub.reschedule());
 
   return {

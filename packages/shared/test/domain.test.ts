@@ -63,7 +63,12 @@ describe('sanitizeSettings', () => {
   });
 
   it('clamps numbers and rejects unknown enum values', () => {
-    const s = sanitizeSettings({ refreshIntervalS: 0.5, staleTimeoutS: 9999, theme: 'neon', units: 'metric' });
+    const s = sanitizeSettings({
+      refreshIntervalS: 0.5,
+      staleTimeoutS: 9999,
+      theme: 'neon',
+      units: 'metric',
+    });
     expect(s.refreshIntervalS).toBe(2);
     expect(s.staleTimeoutS).toBe(300);
     expect(s.theme).toBe('system');

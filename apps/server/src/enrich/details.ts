@@ -36,7 +36,14 @@ interface AdsbdbCallsignResponse {
       callsign: string;
       callsign_icao?: string;
       callsign_iata?: string;
-      airline?: { name?: string; icao?: string; iata?: string; country?: string; country_iso?: string; callsign?: string } | null;
+      airline?: {
+        name?: string;
+        icao?: string;
+        iata?: string;
+        country?: string;
+        country_iso?: string;
+        callsign?: string;
+      } | null;
       origin?: AdsbdbAirport;
       destination?: AdsbdbAirport;
     };
@@ -127,13 +134,17 @@ export function parseAdsbdbAircraft(body: AdsbdbAircraftResponse | null): Aircra
     photoUrl: clean(a.url_photo),
     photoThumbUrl: clean(a.url_photo_thumbnail),
     photoCredit: a.url_photo ? 'airport-data.com' : undefined,
-    photoLink: a.url_photo && registration ? `https://www.airport-data.com/aircraft/${encodeURIComponent(registration)}.html` : undefined,
+    photoLink:
+      a.url_photo && registration
+        ? `https://www.airport-data.com/aircraft/${encodeURIComponent(registration)}.html`
+        : undefined,
     source: 'adsbdb',
   };
 }
 
 export function parseHexdbAircraft(body: HexdbAircraft | null): AircraftInfo | null {
-  if (!body || typeof body !== 'object' || !(body.Registration || body.ICAOTypeCode || body.Type)) return null;
+  if (!body || typeof body !== 'object' || !(body.Registration || body.ICAOTypeCode || body.Type))
+    return null;
   return {
     registration: clean(body.Registration),
     typeCode: clean(body.ICAOTypeCode),
@@ -208,7 +219,9 @@ function segmentDistanceM(a: LatLon, b: LatLon, p: LatLon): number {
 /** Picks the leg of a (possibly multi-stop) route that the aircraft is most likely flying. */
 export function parseRouteset(body: unknown, callsign: string, pos?: LatLon): FlightRoute | null {
   if (!Array.isArray(body)) return null;
-  const entry = (body as RoutesetEntry[]).find((e) => e?.callsign?.trim().toUpperCase() === callsign.toUpperCase());
+  const entry = (body as RoutesetEntry[]).find(
+    (e) => e?.callsign?.trim().toUpperCase() === callsign.toUpperCase(),
+  );
   const airports = entry?._airports?.filter((a) => Number.isFinite(a?.lat) && Number.isFinite(a?.lon)) ?? [];
   if (airports.length < 2) return null;
   let best = 0;
@@ -328,10 +341,13 @@ export class DetailsService {
       (v: FlightRoute | null) => (v ? this.opts.routeTtlMs() : NEGATIVE_TTL_MS),
       async () => {
         const res = await this.limiter.schedule(() =>
-          this.opts.http.json<AdsbdbCallsignResponse>(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`, {
-            allowStatus: [404],
-            timeoutMs: 6000,
-          }),
+          this.opts.http.json<AdsbdbCallsignResponse>(
+            `https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`,
+            {
+              allowStatus: [404],
+              timeoutMs: 6000,
+            },
+          ),
         );
         const fromAdsbdb = parseAdsbdbCallsign(res.data);
         if (fromAdsbdb) return fromAdsbdb;

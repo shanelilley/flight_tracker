@@ -42,11 +42,21 @@ function keepPoint(prev: TracePoint | undefined, p: TracePoint): boolean {
   if (!prev || p.newLeg) return true;
   if (p.t - prev.t >= 60_000) return true;
   if (prev.altFt !== null && p.altFt !== null && Math.abs(prev.altFt - p.altFt) >= 200) return true;
-  if (prev.trackDeg !== undefined && p.trackDeg !== undefined && Math.abs(angleDiff(prev.trackDeg, p.trackDeg)) >= 4) return true;
+  if (
+    prev.trackDeg !== undefined &&
+    p.trackDeg !== undefined &&
+    Math.abs(angleDiff(prev.trackDeg, p.trackDeg)) >= 4
+  )
+    return true;
   return distanceM(prev, p) >= 1500;
 }
 
-export function parseReadsbTrace(body: RawTrace | null, hex: string, now: number, source = 'adsblol'): AircraftTrace {
+export function parseReadsbTrace(
+  body: RawTrace | null,
+  hex: string,
+  now: number,
+  source = 'adsblol',
+): AircraftTrace {
   const base = (body?.timestamp ?? 0) * 1000;
   const points: TracePoint[] = [];
   let prevT: number | undefined;
@@ -105,13 +115,21 @@ export class TraceService {
   get(hex: string): Promise<AircraftTrace> {
     const id = hex.toLowerCase();
     if (this.opts.mock) {
-      return Promise.resolve({ hex: id, points: this.opts.mock.trace(id, 25), source: 'mock', fetchedAt: this.now() });
+      return Promise.resolve({
+        hex: id,
+        points: this.opts.mock.trace(id, 25),
+        source: 'mock',
+        fetchedAt: this.now(),
+      });
     }
-    if (!/^[0-9a-f]{6}$/.test(id)) return Promise.reject(new TraceUnavailableError('History is only available for ICAO addresses'));
+    if (!/^[0-9a-f]{6}$/.test(id))
+      return Promise.reject(new TraceUnavailableError('History is only available for ICAO addresses'));
     return this.inflight.run(id, () =>
       this.opts.cache.wrap('trace', id, TRACE_TTL_MS, async () => {
         if (!this.opts.manager.tryConsume('adsblol')) {
-          throw new TraceUnavailableError('Flight history quota is used up for today — showing the locally recorded trail instead');
+          throw new TraceUnavailableError(
+            'Flight history quota is used up for today — showing the locally recorded trail instead',
+          );
         }
         try {
           const res = await this.opts.http.json<RawTrace>(`https://api.adsb.lol/1/trace/full/${id}`, {

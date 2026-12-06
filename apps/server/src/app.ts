@@ -11,7 +11,10 @@ export interface BuildOptions extends Omit<ServiceOptions, 'log'> {
   logger?: FastifyServerOptions['logger'];
 }
 
-export async function buildApp(config: Config, opts: BuildOptions = {}): Promise<{ app: FastifyInstance; services: Services }> {
+export async function buildApp(
+  config: Config,
+  opts: BuildOptions = {},
+): Promise<{ app: FastifyInstance; services: Services }> {
   const app = Fastify({
     logger: opts.logger ?? { level: config.logLevel },
     trustProxy: true,
@@ -27,12 +30,17 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
   });
   app.addHook('onResponse', async (req, reply) => {
     if (req.url.startsWith('/api/') && reply.statusCode >= 400) {
-      req.log.info({ url: req.url, status: reply.statusCode, ms: Math.round(reply.elapsedTime) }, 'request failed');
+      req.log.info(
+        { url: req.url, status: reply.statusCode, ms: Math.round(reply.elapsedTime) },
+        'request failed',
+      );
     }
   });
 
   await app.register(compress, { threshold: 1024 });
-  await app.register(websocket, { options: { maxPayload: 64 * 1024, perMessageDeflate: { threshold: 1024 } } });
+  await app.register(websocket, {
+    options: { maxPayload: 64 * 1024, perMessageDeflate: { threshold: 1024 } },
+  });
 
   registerApi(app, services);
   await app.register(async (scoped) => registerWebSocket(scoped, services.hub, config.version));
@@ -51,7 +59,12 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
 
   app.setNotFoundHandler((req, reply) => {
     const accept = req.headers.accept ?? '';
-    if (config.webDir && req.method === 'GET' && !req.url.startsWith('/api') && accept.includes('text/html')) {
+    if (
+      config.webDir &&
+      req.method === 'GET' &&
+      !req.url.startsWith('/api') &&
+      accept.includes('text/html')
+    ) {
       return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
     }
     return reply.code(404).send({ error: 'Not found' });

@@ -119,12 +119,15 @@ const LIGHT_PREFIXES = [
   'AR11',
 ];
 
-export function classifyAircraft(ac: Pick<Aircraft, 'typeCode' | 'typeDesc' | 'category' | 'flags' | 'altBaroFt' | 'gsKt' | 'onGround'>): AircraftClass {
+export function classifyAircraft(
+  ac: Pick<Aircraft, 'typeCode' | 'typeDesc' | 'category' | 'flags' | 'altBaroFt' | 'gsKt' | 'onGround'>,
+): AircraftClass {
   const type = (ac.typeCode ?? '').toUpperCase();
   const desc = (ac.typeDesc ?? '').toUpperCase();
   const cat = (ac.category ?? '').toUpperCase();
 
-  if (cat === 'C1' || cat === 'C2' || cat === 'C3' || type === 'GRND' || type === 'GND' || type === 'TWR') return 'ground';
+  if (cat === 'C1' || cat === 'C2' || cat === 'C3' || type === 'GRND' || type === 'GND' || type === 'TWR')
+    return 'ground';
   if (cat === 'A7' || HELICOPTERS.has(type) || /HELICOPTER|COPTER|ROTORCRAFT/.test(desc)) return 'helicopter';
   if (cat === 'B6' || /\bUAV\b|DRONE|UNMANNED/.test(desc)) return 'drone';
   if (cat === 'B2' || type === 'BALL' || /BALLOON|AIRSHIP/.test(desc)) return 'balloon';

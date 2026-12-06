@@ -14,7 +14,11 @@ const tasks = [
 ];
 
 const children = tasks.map(({ name, color, args }) => {
-  const child = spawn('npm', args, { env, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn('npm', args, {
+    env,
+    shell: process.platform === 'win32',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   const prefix = `${color}[${name}]\x1b[0m `;
   const pipe = (stream, out) => {
     let buf = '';

@@ -70,7 +70,10 @@ export class ProviderManager {
       return this.forced.map((id) => this.runtimes.get(id)).filter((r): r is Runtime => !!r);
     }
     const s = this.settings();
-    const ids = [...s.providerOrder, ...[...this.runtimes.keys()].filter((id) => !s.providerOrder.includes(id))];
+    const ids = [
+      ...s.providerOrder,
+      ...[...this.runtimes.keys()].filter((id) => !s.providerOrder.includes(id)),
+    ];
     return ids
       .filter((id) => id !== 'mock' && !s.disabledProviders.includes(id))
       .map((id) => this.runtimes.get(id))

@@ -106,7 +106,14 @@ function stateAt(t: MockTemplate, area: AreaSubscription, tS: number): MockState
     const angRate = (v / r) * (180 / Math.PI);
     const ang = normalizeDeg(t.phase * 360 + tS * angRate);
     const p = destinationPoint(center, ang, r);
-    return { ...p, trackDeg: normalizeDeg(ang + 90), altFt: t.altFt, vrateFpm: 0, trackRateDps: angRate, lap: 0 };
+    return {
+      ...p,
+      trackDeg: normalizeDeg(ang + 90),
+      altFt: t.altFt,
+      vrateFpm: 0,
+      trackRateDps: angRate,
+      lap: 0,
+    };
   }
   const offset = Math.max(-0.95, Math.min(0.95, t.offset));
   const half = R * Math.sqrt(1 - offset * offset);

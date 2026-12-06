@@ -12,7 +12,8 @@ import {
 import { HttpError, type HttpClient } from '../lib/http';
 import type { LiveProvider } from './types';
 
-const TOKEN_URL = 'https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token';
+const TOKEN_URL =
+  'https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token';
 const STATES_URL = 'https://opensky-network.org/api/states/all';
 
 /** OpenSky emitter category index → ADS-B category code. */
@@ -66,8 +67,23 @@ export interface OpenSkyResponse {
 }
 
 export function normalizeOpenSky(s: OpenSkyState, provider = 'opensky'): Aircraft | null {
-  const [hex, callsign, country, tPos, lastContact, lon, lat, baroAlt, onGround, vel, track, vrate, , geoAlt, squawk] =
-    s;
+  const [
+    hex,
+    callsign,
+    country,
+    tPos,
+    lastContact,
+    lon,
+    lat,
+    baroAlt,
+    onGround,
+    vel,
+    track,
+    vrate,
+    ,
+    geoAlt,
+    squawk,
+  ] = s;
   if (lat === null || lon === null || !hex) return null;
   const cat = s[17];
   return {
@@ -152,8 +168,12 @@ export class OpenSkyProvider implements LiveProvider {
         signal,
         timeoutMs: 10_000,
       });
-      if (!res.data?.access_token) throw new HttpError('OpenSky authentication returned no token', res.status);
-      this.token = { value: res.data.access_token, expiresAt: this.now() + (res.data.expires_in ?? 1800) * 1000 };
+      if (!res.data?.access_token)
+        throw new HttpError('OpenSky authentication returned no token', res.status);
+      this.token = {
+        value: res.data.access_token,
+        expiresAt: this.now() + (res.data.expires_in ?? 1800) * 1000,
+      };
     }
     return { Authorization: `Bearer ${this.token.value}` };
   }
@@ -170,12 +190,20 @@ export class OpenSkyProvider implements LiveProvider {
     let headers = await this.authHeader(signal);
     let res;
     try {
-      res = await this.http.json<OpenSkyResponse>(`${STATES_URL}?${params}`, { signal, headers, timeoutMs: 12_000 });
+      res = await this.http.json<OpenSkyResponse>(`${STATES_URL}?${params}`, {
+        signal,
+        headers,
+        timeoutMs: 12_000,
+      });
     } catch (err) {
       if (err instanceof HttpError && err.status === 401 && this.credentials) {
         this.token = undefined;
         headers = await this.authHeader(signal);
-        res = await this.http.json<OpenSkyResponse>(`${STATES_URL}?${params}`, { signal, headers, timeoutMs: 12_000 });
+        res = await this.http.json<OpenSkyResponse>(`${STATES_URL}?${params}`, {
+          signal,
+          headers,
+          timeoutMs: 12_000,
+        });
       } else {
         throw err;
       }

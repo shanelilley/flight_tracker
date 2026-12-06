@@ -24,7 +24,11 @@ describe('HTTP API (mock mode)', () => {
   });
 
   it('reads, sanitises and resets settings', async () => {
-    const put = await app.inject({ method: 'PUT', url: '/api/settings', payload: { refreshIntervalS: 999, theme: 'light' } });
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/api/settings',
+      payload: { refreshIntervalS: 999, theme: 'light' },
+    });
     expect(put.json()).toMatchObject({ refreshIntervalS: 60, theme: 'light' });
     expect((await app.inject('/api/settings')).json().theme).toBe('light');
     expect((await app.inject({ method: 'DELETE', url: '/api/settings' })).json().theme).toBe('system');
@@ -38,12 +42,27 @@ describe('HTTP API (mock mode)', () => {
     });
     expect(created.statusCode).toBe(201);
     const { id } = created.json();
-    const patched = await app.inject({ method: 'PATCH', url: `/api/locations/${id}`, payload: { pinned: true, label: 'Home 🏠' } });
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/api/locations/${id}`,
+      payload: { pinned: true, label: 'Home 🏠' },
+    });
     expect(patched.json()).toMatchObject({ pinned: true, label: 'Home 🏠' });
     expect((await app.inject('/api/locations')).json()).toHaveLength(1);
-    expect((await app.inject({ method: 'POST', url: '/api/locations', payload: { label: 'x', lat: 200, lon: 0, radiusNm: 5 } })).statusCode).toBe(400);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/api/locations',
+          payload: { label: 'x', lat: 200, lon: 0, radiusNm: 5 },
+        })
+      ).statusCode,
+    ).toBe(400);
     expect((await app.inject({ method: 'DELETE', url: `/api/locations/${id}` })).statusCode).toBe(204);
-    expect((await app.inject({ method: 'PATCH', url: `/api/locations/${id}`, payload: { pinned: false } })).statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: 'PATCH', url: `/api/locations/${id}`, payload: { pinned: false } }))
+        .statusCode,
+    ).toBe(404);
   });
 
   it('geocodes coordinates locally and places from the offline gazetteer', async () => {
@@ -56,11 +75,17 @@ describe('HTTP API (mock mode)', () => {
 
   it('serves synthetic details, history and airports', async () => {
     const details = (await app.inject('/api/aircraft/7c6b2d/details?callsign=QFA421')).json();
-    expect(details).toMatchObject({ registration: 'VH-VXA', hexCountry: 'Australia', route: { origin: { icao: 'YSSY' } } });
+    expect(details).toMatchObject({
+      registration: 'VH-VXA',
+      hexCountry: 'Australia',
+      route: { origin: { icao: 'YSSY' } },
+    });
     const trace = (await app.inject('/api/aircraft/7c6b2d/trace')).json();
     expect(trace.points.length).toBeGreaterThan(100);
     expect((await app.inject('/api/aircraft/nothex/trace')).statusCode).toBe(400);
-    const airports = (await app.inject('/api/airports?south=-34.1&west=151&north=-33.8&east=151.3&small=0')).json();
+    const airports = (
+      await app.inject('/api/airports?south=-34.1&west=151&north=-33.8&east=151.3&small=0')
+    ).json();
     expect(airports.map((a: { ident: string }) => a.ident)).toContain('YSSY');
   });
 

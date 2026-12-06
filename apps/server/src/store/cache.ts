@@ -18,9 +18,9 @@ export class Cache {
       if (hit.expiresAt > t) return hit.value as T;
       this.memory.delete(id);
     }
-    const row = this.db.prepare('SELECT value, expires_at FROM cache WHERE ns = ? AND key = ?').get(ns, key) as
-      | { value: string; expires_at: number }
-      | undefined;
+    const row = this.db
+      .prepare('SELECT value, expires_at FROM cache WHERE ns = ? AND key = ?')
+      .get(ns, key) as { value: string; expires_at: number } | undefined;
     if (!row || row.expires_at <= t) return undefined;
     const value = JSON.parse(row.value) as T;
     this.remember(id, value, row.expires_at);
@@ -38,7 +38,12 @@ export class Cache {
     this.remember(`${ns}\u0000${key}`, value, expiresAt);
   }
 
-  async wrap<T>(ns: string, key: string, ttlMs: number | ((v: T) => number), fn: () => Promise<T>): Promise<T> {
+  async wrap<T>(
+    ns: string,
+    key: string,
+    ttlMs: number | ((v: T) => number),
+    fn: () => Promise<T>,
+  ): Promise<T> {
     const cached = this.get<T>(ns, key);
     if (cached !== undefined) return cached;
     const value = await fn();

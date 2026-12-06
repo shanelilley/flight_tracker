@@ -52,7 +52,17 @@ for (const r of rows) {
   if ((t === 'S' || t === 'H') && !icao && !iata) continue;
   if (t === 'S' && r[col.scheduled_service] !== 'yes' && !/^[A-Z]{4}$/.test(icao)) continue;
   const elev = r[col.elevation_ft] === '' ? null : Number(r[col.elevation_ft]);
-  airports.push([icao || r[col.ident], t, r[col.name], round(r[col.latitude_deg]), round(r[col.longitude_deg]), elev, iata, r[col.municipality] || '', r[col.iso_country] || '']);
+  airports.push([
+    icao || r[col.ident],
+    t,
+    r[col.name],
+    round(r[col.latitude_deg]),
+    round(r[col.longitude_deg]),
+    elev,
+    iata,
+    r[col.municipality] || '',
+    r[col.iso_country] || '',
+  ]);
 }
 
 const order = { L: 0, M: 1, H: 2, S: 3 };
@@ -67,4 +77,6 @@ const json = JSON.stringify({
 });
 writeFileSync(out, json);
 const counts = airports.reduce((acc, a) => ((acc[a[1]] = (acc[a[1]] ?? 0) + 1), acc), {});
-console.log(`Wrote ${airports.length} airports (${JSON.stringify(counts)}) — ${(json.length / 1024).toFixed(0)} KiB → ${out}`);
+console.log(
+  `Wrote ${airports.length} airports (${JSON.stringify(counts)}) — ${(json.length / 1024).toFixed(0)} KiB → ${out}`,
+);

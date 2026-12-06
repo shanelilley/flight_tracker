@@ -10,8 +10,7 @@ export class SettingsStore {
 
   constructor(private readonly db: DatabaseSync) {
     const row = db.prepare("SELECT value FROM settings WHERE key = 'settings'").get() as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     let stored: unknown;
     try {
       stored = row ? JSON.parse(row.value) : undefined;

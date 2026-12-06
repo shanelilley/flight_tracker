@@ -144,7 +144,11 @@ export function normalizeReadsb(ac: ReadsbAircraft, nowMs: number, provider: str
   };
 }
 
-export function normalizeReadsbResponse(body: ReadsbResponse | null, provider: string, fallbackNow: number): Aircraft[] {
+export function normalizeReadsbResponse(
+  body: ReadsbResponse | null,
+  provider: string,
+  fallbackNow: number,
+): Aircraft[] {
   const list = body?.ac ?? body?.aircraft ?? [];
   const now = num(body?.now) ?? fallbackNow;
   const out: Aircraft[] = [];

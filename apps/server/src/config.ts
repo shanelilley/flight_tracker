@@ -85,7 +85,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adsblolDailyQuota: e.ADSBLOL_DAILY_QUOTA,
     nominatimFallback: e.NOMINATIM_FALLBACK,
     contactEmail: e.CONTACT_EMAIL,
-    webDir: firstExisting([e.WEB_DIR, resolve(here, 'public'), resolve(here, '../../web/dist')], 'index.html'),
+    webDir: firstExisting(
+      [e.WEB_DIR, resolve(here, 'public'), resolve(here, '../../web/dist')],
+      'index.html',
+    ),
     assetsDir:
       firstExisting([e.ASSETS_DIR, resolve(here, '../data'), resolve(here, 'data')], 'airports.json') ??
       resolve(here, '../data'),

@@ -1,4 +1,9 @@
-import { DEFAULT_SETTINGS, type Aircraft, type AreaSubscription, type Settings } from '@flight-tracker/shared';
+import {
+  DEFAULT_SETTINGS,
+  type Aircraft,
+  type AreaSubscription,
+  type Settings,
+} from '@flight-tracker/shared';
 import { describe, expect, it } from 'vitest';
 import { HttpError } from '../src/lib/http';
 import { AllProvidersFailedError, ProviderManager } from '../src/providers/manager';
@@ -8,7 +13,12 @@ import { QuotaLedger } from '../src/store/quota';
 
 const area: AreaSubscription = { lat: -33.8, lon: 151.2, radiusNm: 25 };
 
-function provider(id: string, impl: () => Promise<Aircraft[]>, quota?: number, reserve = 0): LiveProvider & { calls: number } {
+function provider(
+  id: string,
+  impl: () => Promise<Aircraft[]>,
+  quota?: number,
+  reserve = 0,
+): LiveProvider & { calls: number } {
   const p = {
     info: { id, name: id, url: `https://${id}`, attribution: id },
     minIntervalMs: 0,
@@ -52,9 +62,13 @@ describe('ProviderManager', () => {
   });
 
   it('honours Retry-After on 429 and marks a long wait as quota exhaustion', async () => {
-    const a = provider('a', async () => {
-      throw new HttpError('slow down', 429, 3600);
-    }, 500);
+    const a = provider(
+      'a',
+      async () => {
+        throw new HttpError('slow down', 429, 3600);
+      },
+      500,
+    );
     const b = provider('b', async () => []);
     const { manager, clock, quota } = setup([a, b]);
     await manager.fetchArea(area);

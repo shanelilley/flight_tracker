@@ -38,9 +38,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Turns Photon properties into a primary label and a secondary detail line. */
 export function photonLabel(p: PhotonProperties): { label: string; detail?: string } {
   const streetLine = [p.housenumber, p.street].filter(Boolean).join(' ') || undefined;
-  const label = p.name ?? streetLine ?? p.locality ?? p.district ?? p.city ?? p.county ?? p.state ?? p.country ?? 'Unnamed place';
-  const parts = [p.name ? streetLine : undefined, p.locality, p.district, p.city, p.state, p.country]
-    .filter((x): x is string => !!x && x !== label);
+  const label =
+    p.name ??
+    streetLine ??
+    p.locality ??
+    p.district ??
+    p.city ??
+    p.county ??
+    p.state ??
+    p.country ??
+    'Unnamed place';
+  const parts = [p.name ? streetLine : undefined, p.locality, p.district, p.city, p.state, p.country].filter(
+    (x): x is string => !!x && x !== label,
+  );
   const detail = [...new Set(parts)].join(', ');
   return { label, detail: detail || undefined };
 }
@@ -86,11 +96,23 @@ export class Geocoder {
     if (!q) return [];
     const coords = parseCoordinates(q);
     if (coords) {
-      return [{ label: formatCoordinates(coords), detail: 'GPS coordinates', lat: coords.lat, lon: coords.lon, kind: 'coordinates', source: 'coordinates' }];
+      return [
+        {
+          label: formatCoordinates(coords),
+          detail: 'GPS coordinates',
+          lat: coords.lat,
+          lon: coords.lon,
+          kind: 'coordinates',
+          source: 'coordinates',
+        },
+      ];
     }
     if (this.opts.mock) {
       const needle = q.toLowerCase();
-      return MOCK_PLACES.filter((p) => `${p.label} ${p.detail}`.toLowerCase().includes(needle)).slice(0, limit);
+      return MOCK_PLACES.filter((p) => `${p.label} ${p.detail}`.toLowerCase().includes(needle)).slice(
+        0,
+        limit,
+      );
     }
     const bias = near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : '';
     return this.opts.cache.wrap(
@@ -114,7 +136,9 @@ export class Geocoder {
 
   async reverse(lat: number, lon: number): Promise<GeocodeResult | null> {
     if (this.opts.mock) {
-      const nearest = [...MOCK_PLACES].sort((a, b) => distanceM(a, { lat, lon }) - distanceM(b, { lat, lon }))[0];
+      const nearest = [...MOCK_PLACES].sort(
+        (a, b) => distanceM(a, { lat, lon }) - distanceM(b, { lat, lon }),
+      )[0];
       return nearest && distanceM(nearest, { lat, lon }) < 20_000 ? nearest : null;
     }
     return this.opts.cache.wrap('reverse', `${lat.toFixed(4)},${lon.toFixed(4)}`, DAY_MS, async () => {
@@ -127,7 +151,11 @@ export class Geocoder {
     });
   }
 
-  private async photon(q: string, near: { lat: number; lon: number } | undefined, limit: number): Promise<GeocodeResult[]> {
+  private async photon(
+    q: string,
+    near: { lat: number; lon: number } | undefined,
+    limit: number,
+  ): Promise<GeocodeResult[]> {
     const url = new URL('https://photon.komoot.io/api/');
     url.searchParams.set('q', q);
     url.searchParams.set('limit', String(limit));
@@ -145,7 +173,9 @@ export class Geocoder {
     url.searchParams.set('q', q);
     url.searchParams.set('format', 'jsonv2');
     url.searchParams.set('limit', String(Math.min(limit, 5)));
-    const res = await this.nominatimLimiter.schedule(() => this.opts.http.json<NominatimResult[]>(url, { timeoutMs: 8000 }));
+    const res = await this.nominatimLimiter.schedule(() =>
+      this.opts.http.json<NominatimResult[]>(url, { timeoutMs: 8000 }),
+    );
     return (res.data ?? []).map((r) => {
       const [first, ...rest] = (r.display_name ?? r.name ?? 'Unnamed place').split(', ');
       return {

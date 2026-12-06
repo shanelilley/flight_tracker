@@ -80,7 +80,11 @@ export class AdsbLolProvider implements LiveProvider {
 
   async fetchArea(area: AreaSubscription, signal?: AbortSignal): Promise<Aircraft[]> {
     const url = `https://api.adsb.lol/v2/lat/${coord(area.lat)}/lon/${coord(area.lon)}/dist/${radius(area.radiusNm, this.maxRadiusNm)}`;
-    const res = await this.http.json<ReadsbResponse>(url, { signal, timeoutMs: 8000, headers: this.headers() });
+    const res = await this.http.json<ReadsbResponse>(url, {
+      signal,
+      timeoutMs: 8000,
+      headers: this.headers(),
+    });
     return normalizeReadsbResponse(res.data, this.info.id, this.now());
   }
 }

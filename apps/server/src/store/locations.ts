@@ -79,7 +79,10 @@ export class LocationStore {
     return toLocation(row);
   }
 
-  update(id: number, patch: { label?: string; pinned?: boolean; radiusNm?: number }): SavedLocation | undefined {
+  update(
+    id: number,
+    patch: { label?: string; pinned?: boolean; radiusNm?: number },
+  ): SavedLocation | undefined {
     const existing = this.get(id);
     if (!existing) return undefined;
     this.db

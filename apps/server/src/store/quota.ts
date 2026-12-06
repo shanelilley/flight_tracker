@@ -18,8 +18,7 @@ export class QuotaLedger {
   state(provider: string): QuotaState {
     const t = this.now();
     const row = this.db.prepare('SELECT window_start, used FROM quota WHERE provider = ?').get(provider) as
-      | { window_start: number; used: number }
-      | undefined;
+      { window_start: number; used: number } | undefined;
     if (!row || t - row.window_start >= QUOTA_WINDOW_MS) {
       return { used: 0, windowStart: t, resetsAt: t + QUOTA_WINDOW_MS };
     }

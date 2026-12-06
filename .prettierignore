@@ -6,3 +6,4 @@ playwright-report
 test-results
 apps/server/data
 *.md
+apps/server/test/fixtures

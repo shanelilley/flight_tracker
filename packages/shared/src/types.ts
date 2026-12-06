@@ -138,7 +138,14 @@ export interface RouteAirport {
 export interface FlightRoute {
   callsign: string;
   callsignIata?: string;
-  airline?: { name?: string; icao?: string; iata?: string; country?: string; countryIso?: string; callsign?: string };
+  airline?: {
+    name?: string;
+    icao?: string;
+    iata?: string;
+    country?: string;
+    countryIso?: string;
+    callsign?: string;
+  };
   origin?: RouteAirport;
   destination?: RouteAirport;
   /** `plausible` if the aircraft is near the origin→destination great circle. */

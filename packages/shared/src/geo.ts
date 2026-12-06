@@ -27,7 +27,8 @@ export function angleDiff(a: number, b: number): number {
 export function distanceM(a: LatLon, b: LatLon): number {
   const dLat = toRad(b.lat - a.lat);
   const dLon = toRad(b.lon - a.lon);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -250,7 +251,10 @@ export function compassName(deg: number): string {
 }
 
 /** Converts a bounding box radius around a point into lat/lon bounds. */
-export function boundsAround(center: LatLon, radiusM: number): { south: number; north: number; west: number; east: number } {
+export function boundsAround(
+  center: LatLon,
+  radiusM: number,
+): { south: number; north: number; west: number; east: number } {
   const dLat = toDeg(radiusM / EARTH_RADIUS_M);
   const cosLat = Math.max(0.01, Math.cos(toRad(center.lat)));
   const dLon = toDeg(radiusM / (EARTH_RADIUS_M * cosLat));

@@ -36,7 +36,15 @@ const MAX_TRAIL_POINTS = 720;
 /** Faster than this between two reports means a bad position or a recycled address. */
 const MAX_PLAUSIBLE_KT = 1500;
 
-const STATIC_FIELDS = ['registration', 'typeCode', 'typeDesc', 'operator', 'year', 'category', 'originCountry'] as const;
+const STATIC_FIELDS = [
+  'registration',
+  'typeCode',
+  'typeDesc',
+  'operator',
+  'year',
+  'category',
+  'originCountry',
+] as const;
 
 function mergeAircraft(prev: Aircraft | undefined, next: Aircraft): Aircraft {
   if (!prev) return next;
@@ -48,7 +56,8 @@ function mergeAircraft(prev: Aircraft | undefined, next: Aircraft): Aircraft {
   return merged;
 }
 
-export const areaKey = (a: AreaSubscription): string => `${a.lat.toFixed(3)},${a.lon.toFixed(3)},${a.radiusNm}`;
+export const areaKey = (a: AreaSubscription): string =>
+  `${a.lat.toFixed(3)},${a.lon.toFixed(3)},${a.radiusNm}`;
 
 export class AreaPoller {
   readonly key: string;
@@ -145,8 +154,10 @@ export class AreaPoller {
   private nextDelayMs(): number {
     const s = this.deps.settings();
     let delay = s.refreshIntervalS * 1000;
-    if (this.status.provider) delay = Math.max(delay, this.deps.manager.minDelayMs(this.status.provider, this.area));
-    if (this.status.failures > 0) delay = Math.max(delay, Math.min(60_000, 2000 * 2 ** (this.status.failures - 1)));
+    if (this.status.provider)
+      delay = Math.max(delay, this.deps.manager.minDelayMs(this.status.provider, this.area));
+    if (this.status.failures > 0)
+      delay = Math.max(delay, Math.min(60_000, 2000 * 2 ** (this.status.failures - 1)));
     return delay;
   }
 
@@ -171,20 +182,36 @@ export class AreaPoller {
       const res = await this.deps.manager.fetchArea(this.area, this.abort.signal);
       const t = this.now();
       const providerChanged = this.status.provider !== res.provider;
-      this.status = { ...this.status, provider: res.provider, lastUpdateAt: t, failures: 0, lastError: undefined };
+      this.status = {
+        ...this.status,
+        provider: res.provider,
+        lastUpdateAt: t,
+        failures: 0,
+        lastError: undefined,
+      };
       const update = this.ingest(res.aircraft, t);
       const first = !this.hasData;
       this.hasData = true;
       if (first) this.broadcast(this.snapshot());
       else this.broadcast({ type: 'update', serverTime: t, ...update, polling: { ...this.status } });
       if (providerChanged || first) {
-        this.broadcast({ type: 'status', serverTime: t, providers: this.deps.manager.status(), polling: { ...this.status } });
+        this.broadcast({
+          type: 'status',
+          serverTime: t,
+          providers: this.deps.manager.status(),
+          polling: { ...this.status },
+        });
       }
     } catch (err) {
       if (this.stopped) return;
       const t = this.now();
       const message = err instanceof Error ? err.message : String(err);
-      this.status = { ...this.status, failures: this.status.failures + 1, lastErrorAt: t, lastError: message };
+      this.status = {
+        ...this.status,
+        failures: this.status.failures + 1,
+        lastErrorAt: t,
+        lastError: message,
+      };
       if (!(err instanceof AllProvidersFailedError)) this.deps.log.warn({ err }, 'poll failed');
       else this.deps.log.debug({ message }, 'poll failed');
       const removed = this.expire(t);
@@ -198,7 +225,12 @@ export class AreaPoller {
           polling: { ...this.status },
         });
       }
-      this.broadcast({ type: 'status', serverTime: t, providers: this.deps.manager.status(), polling: { ...this.status } });
+      this.broadcast({
+        type: 'status',
+        serverTime: t,
+        providers: this.deps.manager.status(),
+        polling: { ...this.status },
+      });
     } finally {
       this.ticking = false;
       this.abort = undefined;
@@ -224,7 +256,8 @@ export class AreaPoller {
       if (prev && a.posTime < prev.posTime) continue;
       const merged = mergeAircraft(prev, a);
       this.aircraft.set(a.hex, merged);
-      if (prev && prev.posTime === merged.posTime && prev.lat === merged.lat && prev.lon === merged.lon) continue;
+      if (prev && prev.posTime === merged.posTime && prev.lat === merged.lat && prev.lon === merged.lon)
+        continue;
       changed.push(merged);
 
       const alt = merged.onGround ? 0 : (merged.altBaroFt ?? merged.altGeomFt ?? null);

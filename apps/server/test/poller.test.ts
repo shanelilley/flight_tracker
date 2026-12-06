@@ -9,7 +9,13 @@ import { silentLog } from './helpers';
 
 const area = { lat: -33.8, lon: 151.2, radiusNm: 25 };
 
-const ac = (hex: string, lat: number, lon: number, posTime: number, extra: Partial<Aircraft> = {}): Aircraft => ({
+const ac = (
+  hex: string,
+  lat: number,
+  lon: number,
+  posTime: number,
+  extra: Partial<Aircraft> = {},
+): Aircraft => ({
   hex,
   lat,
   lon,
@@ -24,7 +30,13 @@ const ac = (hex: string, lat: number, lon: number, posTime: number, extra: Parti
 
 function makePoller(now: () => number) {
   const mock = new MockProvider(now);
-  const manager = new ProviderManager([mock], new QuotaLedger(openDatabase(':memory:'), now), () => DEFAULT_SETTINGS, ['mock'], now);
+  const manager = new ProviderManager(
+    [mock],
+    new QuotaLedger(openDatabase(':memory:'), now),
+    () => DEFAULT_SETTINGS,
+    ['mock'],
+    now,
+  );
   return new AreaPoller(area, { manager, settings: () => DEFAULT_SETTINGS, log: silentLog, now });
 }
 
@@ -42,7 +54,10 @@ describe('AreaPoller.ingest', () => {
 
   it('keeps static identity when a later source omits it', () => {
     const p = makePoller(() => 0);
-    p.ingest([ac('a', -33.8, 151.2, 1000, { registration: 'VH-ABC', typeCode: 'B738', callsign: 'QFA1' })], 1000);
+    p.ingest(
+      [ac('a', -33.8, 151.2, 1000, { registration: 'VH-ABC', typeCode: 'B738', callsign: 'QFA1' })],
+      1000,
+    );
     const r = p.ingest([ac('a', -33.81, 151.2, 6000)], 6000);
     expect(r.aircraft[0]).toMatchObject({ registration: 'VH-ABC', typeCode: 'B738', callsign: 'QFA1' });
   });
@@ -75,8 +90,20 @@ describe('PollingHub', () => {
   it('shares one poller per area and sends a snapshot to each subscriber', async () => {
     const now = () => 1_700_000_000_000;
     const mock = new MockProvider(now);
-    const manager = new ProviderManager([mock], new QuotaLedger(openDatabase(':memory:'), now), () => DEFAULT_SETTINGS, ['mock'], now);
-    const hub = new PollingHub({ manager, settings: () => DEFAULT_SETTINGS, log: silentLog, now, idleGraceMs: 10 });
+    const manager = new ProviderManager(
+      [mock],
+      new QuotaLedger(openDatabase(':memory:'), now),
+      () => DEFAULT_SETTINGS,
+      ['mock'],
+      now,
+    );
+    const hub = new PollingHub({
+      manager,
+      settings: () => DEFAULT_SETTINGS,
+      log: silentLog,
+      now,
+      idleGraceMs: 10,
+    });
     const inbox1: ServerMessage[] = [];
     const inbox2: ServerMessage[] = [];
     const p1 = hub.subscribe({ send: (m) => inbox1.push(m) }, area);

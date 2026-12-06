@@ -25,7 +25,8 @@ export function fakeFetch(routes: Array<[string | RegExp, Handler]>): FetchLike 
     const url = new URL(String(input));
     calls.push({ url: url.toString(), init });
     for (const [match, handler] of routes) {
-      if (typeof match === 'string' ? url.toString().includes(match) : match.test(url.toString())) return handler(url, init);
+      if (typeof match === 'string' ? url.toString().includes(match) : match.test(url.toString()))
+        return handler(url, init);
     }
     return json({ error: 'no route' }, 599);
   }) as FetchLike & { calls: Call[] };

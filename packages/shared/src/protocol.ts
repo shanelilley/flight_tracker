@@ -7,9 +7,7 @@ export interface AreaSubscription {
 }
 
 export type ClientMessage =
-  | ({ type: 'subscribe' } & AreaSubscription)
-  | { type: 'unsubscribe' }
-  | { type: 'ping'; t: number };
+  ({ type: 'subscribe' } & AreaSubscription) | { type: 'unsubscribe' } | { type: 'ping'; t: number };
 
 export interface PollingStatus {
   /** Provider that served the latest update. */

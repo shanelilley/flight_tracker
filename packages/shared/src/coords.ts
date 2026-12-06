@@ -67,7 +67,10 @@ export function parseCoordinates(input: string): LatLon | null {
   }
   if (letters.length !== 0) return null;
 
-  const parts = s.split(/[,;/]/).map((x) => x.trim()).filter(Boolean);
+  const parts = s
+    .split(/[,;/]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
   if (parts.length === 2) {
     const lat = parseDms(parts[0] ?? '');
     const lon = parseDms(parts[1] ?? '');

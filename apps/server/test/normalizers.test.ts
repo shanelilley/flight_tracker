@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseAdsbdbAircraft, parseAdsbdbCallsign, parseHexdbAircraft, parseRouteset, routeConfidence } from '../src/enrich/details';
+import {
+  parseAdsbdbAircraft,
+  parseAdsbdbCallsign,
+  parseHexdbAircraft,
+  parseRouteset,
+  routeConfidence,
+} from '../src/enrich/details';
 import { parseReadsbTrace } from '../src/enrich/trace';
 import { normalizePhoton, photonLabel } from '../src/geocode/geocoder';
 import { normalizeOpenSky, openSkyCost, type OpenSkyResponse } from '../src/providers/opensky';
@@ -46,7 +52,11 @@ describe('readsb normaliser', () => {
   });
 
   it('treats "ground" altitude as on-ground and hides PIA registrations', () => {
-    const a = normalizeReadsb({ hex: 'ABC123', lat: 1, lon: 2, alt_baro: 'ground', r: 'N123', dbFlags: 4 | 1, seen_pos: 2 }, 10_000, 'x')!;
+    const a = normalizeReadsb(
+      { hex: 'ABC123', lat: 1, lon: 2, alt_baro: 'ground', r: 'N123', dbFlags: 4 | 1, seen_pos: 2 },
+      10_000,
+      'x',
+    )!;
     expect(a.onGround).toBe(true);
     expect(a.altBaroFt).toBeUndefined();
     expect(a.registration).toBeUndefined();
@@ -55,8 +65,13 @@ describe('readsb normaliser', () => {
   });
 
   it('falls back to lastPosition and rejects positions older than a minute', () => {
-    expect(normalizeReadsb({ hex: 'abc123', lastPosition: { lat: 1, lon: 2, seen_pos: 20 } }, 100_000, 'x')?.posTime).toBe(80_000);
-    expect(normalizeReadsb({ hex: 'abc123', lastPosition: { lat: 1, lon: 2, seen_pos: 300 } }, 100_000, 'x')).toBeNull();
+    expect(
+      normalizeReadsb({ hex: 'abc123', lastPosition: { lat: 1, lon: 2, seen_pos: 20 } }, 100_000, 'x')
+        ?.posTime,
+    ).toBe(80_000);
+    expect(
+      normalizeReadsb({ hex: 'abc123', lastPosition: { lat: 1, lon: 2, seen_pos: 300 } }, 100_000, 'x'),
+    ).toBeNull();
     expect(normalizeReadsb({ hex: 'abc123' }, 0, 'x')).toBeNull();
   });
 });
@@ -95,7 +110,11 @@ describe('enrichment parsers', () => {
   });
 
   it('parses hexdb as a fallback', () => {
-    expect(parseHexdbAircraft(fixture('hexdb-aircraft.json'))).toMatchObject({ registration: 'VH-LQG', typeCode: 'DH8D', source: 'hexdb' });
+    expect(parseHexdbAircraft(fixture('hexdb-aircraft.json'))).toMatchObject({
+      registration: 'VH-LQG',
+      typeCode: 'DH8D',
+      source: 'hexdb',
+    });
     expect(parseHexdbAircraft({ status: '404' } as never)).toBeNull();
   });
 
@@ -126,7 +145,10 @@ describe('enrichment parsers', () => {
         ],
       },
     ];
-    expect(parseRouteset(body, 'QFA1', { lat: 30, lon: 60 })).toMatchObject({ origin: { icao: 'WSSS' }, destination: { icao: 'EGLL' } });
+    expect(parseRouteset(body, 'QFA1', { lat: 30, lon: 60 })).toMatchObject({
+      origin: { icao: 'WSSS' },
+      destination: { icao: 'EGLL' },
+    });
     expect(parseRouteset(body, 'QFA1', { lat: -20, lon: 130 })?.origin?.icao).toBe('YSSY');
     expect(parseRouteset('', 'QFA1')).toBeNull();
     expect(parseRouteset([], 'QFA1')).toBeNull();
@@ -138,7 +160,8 @@ describe('enrichment parsers', () => {
     expect(trace.points.length).toBeGreaterThan(10);
     expect(trace.points.length).toBeLessThanOrEqual(raw.trace.length);
     expect(trace.points.filter((p) => p.newLeg)).toHaveLength(1);
-    for (let i = 1; i < trace.points.length; i++) expect(trace.points[i]!.t).toBeGreaterThan(trace.points[i - 1]!.t);
+    for (let i = 1; i < trace.points.length; i++)
+      expect(trace.points[i]!.t).toBeGreaterThan(trace.points[i - 1]!.t);
     expect(trace.fetchedAt).toBe(123);
   });
 
@@ -164,6 +187,9 @@ describe('Photon geocoding', () => {
     expect(results[0]).toMatchObject({ label: 'Sydney Opera House', source: 'photon' });
     expect(results[0]!.detail).toContain('New South Wales');
     expect(results[0]!.lat).toBeCloseTo(-33.857, 2);
-    expect(photonLabel({ housenumber: '10', street: 'Downing Street', city: 'London' })).toEqual({ label: '10 Downing Street', detail: 'London' });
+    expect(photonLabel({ housenumber: '10', street: 'Downing Street', city: 'London' })).toEqual({
+      label: '10 Downing Street',
+      detail: 'London',
+    });
   });
 });
