@@ -39,6 +39,8 @@ export type ServerMessage =
       removed: string[];
       /** New breadcrumb points recorded during this poll. */
       trailPoints: Record<string, TrailPoint>;
+      /** Trails replaced wholesale (e.g. after a position jump), keyed by hex. */
+      trailResets?: Record<string, TrailPoint[]>;
       polling: PollingStatus;
     }
   | { type: 'status'; serverTime: number; providers: ProviderStatus[]; polling: PollingStatus }
