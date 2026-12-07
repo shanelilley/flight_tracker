@@ -51,7 +51,6 @@ extras:
 | Account                                                   | Needed?                                  | What it gives you                                                                                                                         |
 | --------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [OpenSky Network](https://opensky-network.org) API client | **Recommended** (free)                   | Raises the OpenSky fallback from about 400 to about 4,000 credits a day, with 5 s instead of 10 s resolution.                             |
-| GitHub personal access token                              | **Needed for the NAS** (free)            | Lets the NAS pull the image from the private GitHub Container Registry package. Alternatively, make the package public (see below).      |
 | [adsb.lol](https://api.adsb.lol) API key                  | Optional (free)                          | adsb.lol currently works without a key. A key doubles the app's daily adsb.lol budget (500 to 1,000 requests), used for full flight tracks. |
 | ADS-B Exchange (RapidAPI) or FlightAware AeroAPI          | Not needed (paid)                        | Commercial feeds. Not integrated yet, but the provider interface is designed for them.                                                    |
 | Your own ADS-B receiver (RTL-SDR plus readsb)             | Not needed                               | The best possible local coverage and latency. A natural future data source.                                                               |
@@ -64,64 +63,60 @@ extras:
 
 ## Deploying to a Synology NAS
 
-Every push to `main` builds and publishes `ghcr.io/slilley_inta/flight_tracker:latest` (linux/amd64) with GitHub
-Actions. You need DSM 7.2 or later with **Container Manager** on an Intel or AMD (x86-64) model.
+The NAS builds the image itself from the source code, so no container registry, token or extra account is needed.
+You need DSM 7.2 or later with **Container Manager** on an Intel or AMD (x86-64) model, with at least 2 GB of RAM
+(the build peaks at about 1 GB).
 
-### 1. Let the NAS pull the image
+### 1. Copy the source to the NAS
 
-The repository is private, so its container package is private too. Choose one:
-
-- **Make the package public (simplest).** Open the package on GitHub (**Your profile → Packages →
-  flight_tracker → Package settings**) and change its visibility to **Public**. The source code stays private.
-- **Or log the NAS in to GHCR.**
-  1. On GitHub, open **Settings → Developer settings → Personal access tokens → Tokens (classic)**.
-  2. Generate a token with only the `read:packages` scope.
-  3. Enable SSH on the NAS (**Control Panel → Terminal & SNMP**), then run:
-
-     ```sh
-     ssh <your-dsm-user>@<nas-ip>
-     sudo docker login ghcr.io -u slilley_inta   # paste the token as the password
-     ```
+1. Get the source on your PC: `git clone https://github.com/slilley_inta/flight_tracker.git`, or on GitHub choose
+   **Code → Download ZIP** and extract it.
+2. In **File Station**, create a folder such as `docker/flight-tracker` and upload the contents of the source folder
+   into it, so that `Dockerfile` and `docker-compose.yml` sit directly inside `docker/flight-tracker`.
+3. Optionally, upload [`.env.example`](.env.example) renamed to `.env` and fill in your OpenSky client, time zone
+   or a different port.
 
 ### 2. Create the project
 
-1. In **File Station**, create a folder such as `docker/flight-tracker`.
-2. Upload [`docker-compose.yml`](docker-compose.yml) into it. Optionally also upload [`.env.example`](.env.example)
-   renamed to `.env`, with your OpenSky client, time zone or a different port.
-3. In **Container Manager → Project → Create**:
+1. In **Container Manager → Project → Create**:
    - Give it a name, e.g. `flight-tracker`.
    - Choose the `docker/flight-tracker` folder as the path.
    - Select **Use existing docker-compose.yml**.
    - Click through to **Done**. You can skip the Web Station portal.
-4. Open **`http://<nas-ip>:8650`**.
+2. The first build downloads Node.js and the app's packages and compiles everything, which takes a few minutes on a
+   NAS. The project log shows its progress, and the container starts when it finishes.
+3. Open **`http://<nas-ip>:8650`**.
 
 ### 3. Updating
 
-Over SSH, run:
+1. Replace the files in `docker/flight-tracker` with the new source. Keep your `.env` (and your `data` folder, if
+   you [moved the data there](#storing-data-in-a-shared-folder)).
+2. In **Container Manager → Project → flight-tracker → Action**, choose **Build**. Saved locations and settings are
+   kept.
+3. Optionally, tidy up the previous image under **Image → Remove unused images**.
+
+Or over SSH (enable it under **Control Panel → Terminal & SNMP**):
 
 ```sh
 cd /volume1/docker/flight-tracker
-sudo docker compose pull && sudo docker compose up -d
+sudo docker compose up -d --build
 ```
-
-Or, in Container Manager:
-
-1. Under **Image**, select `ghcr.io/slilley_inta/flight_tracker` and choose **Update**.
-2. Under **Project → flight-tracker → Action**, choose **Build**.
 
 ### Storing data in a shared folder
 
-Saved locations, settings and the aircraft-details cache live in `/data`. The compose file uses a named Docker
-volume, which needs no setup. To keep the data in a NAS folder instead (for example to include it in Hyper Backup):
+Saved locations, settings and the aircraft-details cache live in `/data`. By default that's a named Docker volume,
+which needs no setup and survives rebuilds. To keep the data in a NAS folder instead (for example to include it in
+Hyper Backup):
 
-1. Replace the volume line in `docker-compose.yml` with `- ./data:/data`, and delete the `volumes:` block at the
-   bottom.
-2. The container runs as the unprivileged user 1000, so give it the folder:
+1. Add `FT_DATA=./data` to your `.env`.
+2. The container runs as the unprivileged user 1000, so create the folder and give it to that user:
 
    ```sh
    sudo mkdir -p /volume1/docker/flight-tracker/data
    sudo chown 1000:1000 /volume1/docker/flight-tracker/data
    ```
+
+3. Choose **Action → Build** on the project.
 
 ### Behind the DSM reverse proxy (optional)
 
@@ -138,6 +133,7 @@ these environment variables, all of them optional:
 | Variable                                     | Default                       | Purpose                                                                                       |
 | -------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------- |
 | `FT_PORT`                                    | `8650`                        | Host port, in `docker-compose.yml` only.                                                      |
+| `FT_DATA`                                    | a named volume                | Where `/data` is stored, in `docker-compose.yml` only. Set it to a folder such as `./data`.   |
 | `TZ`                                         | `Australia/Sydney`            | Time zone for logs.                                                                           |
 | `LOG_LEVEL`                                  | `info`                        | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.                               |
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | none                          | OpenSky API client (see above).                                                               |
@@ -202,8 +198,11 @@ e2e             Playwright end-to-end tests (run against the mock provider)
 scripts         Dev runner and the OurAirports data builder (npm run data:airports)
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the end-to-end suite, then builds and pushes
-the image to GHCR.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the end-to-end suite, then builds the image with
+the classic Docker builder (as Container Manager does) and smoke-tests it. Your GitHub enterprise currently disables
+GitHub-hosted Actions runners for this repository, so these runs fail straight away until an administrator allows
+them. Enterprise-managed accounts also can't publish packages to a personal namespace, which is why the NAS builds
+the image itself rather than pulling it from a registry.
 
 ## Troubleshooting
 
@@ -214,6 +213,8 @@ the image to GHCR.
   `tiles.openfreemap.org`.
 - **The first view pauses for a couple of seconds.** On a browser's very first visit the GPU compiles the map
   shaders once. Browsers cache the result, so later visits start instantly.
+- **The project build fails on the NAS.** The build needs internet access to Docker Hub (`node` base images) and
+  `registry.npmjs.org`. Check the project log in Container Manager, then choose **Action → Build** to retry.
 - **Permission denied on `/data`.** If you bind-mounted a NAS folder, run the `chown` in
   [Storing data in a shared folder](#storing-data-in-a-shared-folder).
 - **Health check.** `http://<nas-ip>:8650/api/health` reports the version and status.

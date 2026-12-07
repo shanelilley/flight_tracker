@@ -12,6 +12,8 @@ test-results
 blob-report
 coverage
 *.log
+docs
+data
 .env
 .env.*
 Dockerfile

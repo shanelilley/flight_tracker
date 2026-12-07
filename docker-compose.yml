@@ -1,8 +1,10 @@
-# Flight Tracker, ready for Synology Container Manager (Project) or `docker compose up -d`.
+# Flight Tracker for Synology Container Manager (Project) or `docker compose up -d --build`.
+# Put this file in the folder that holds the Flight Tracker source: the image is built from it on first start.
 # Copy .env.example to .env and fill in what you have; everything is optional.
 services:
   flight-tracker:
-    image: ghcr.io/slilley_inta/flight_tracker:latest
+    build: .
+    image: flight-tracker:latest
     container_name: flight-tracker
     restart: unless-stopped
     ports:
@@ -15,9 +17,9 @@ services:
       ADSBLOL_API_KEY: ${ADSBLOL_API_KEY:-}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     volumes:
-      # Saved locations, settings and the enrichment cache. A named volume needs no permission setup;
-      # to use a NAS folder instead see "Storing data in a shared folder" in the README.
-      - flight-tracker-data:/data
+      # Saved locations, settings and the enrichment cache. The default named volume needs no permission setup;
+      # set FT_DATA=./data in .env to use a NAS folder instead (see "Storing data in a shared folder" in the README).
+      - ${FT_DATA:-flight-tracker-data}:/data
 
 volumes:
   flight-tracker-data:

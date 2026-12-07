@@ -57,34 +57,19 @@ jobs:
     name: Container image
     needs: [check, e2e]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        if: github.event_name != 'pull_request'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha,format=short
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      # The classic builder matches what NAS container managers use, so this proves the NAS build works.
+      - run: DOCKER_BUILDKIT=0 docker build --build-arg APP_VERSION=${GITHUB_SHA::7} -t flight-tracker:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name ft -p 8080:8080 -e PROVIDERS=mock flight-tracker:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:8080/api/health
+          curl -fsS http://localhost:8080/ | grep -q '<title>Flight Tracker'
+          [ "$(docker inspect -f '{{.Config.User}}' ft)" = node ]
+      - if: always()
+        run: docker logs ft || true

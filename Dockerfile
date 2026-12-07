@@ -1,5 +1,6 @@
-# syntax=docker/dockerfile:1.7
 # Flight Tracker: one small image containing the API server and the built web app.
+# Plain Dockerfile syntax (no BuildKit-only features), so it also builds with the classic builder used by
+# some NAS container managers.
 
 ARG NODE_VERSION=24
 
@@ -11,7 +12,7 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 ARG APP_VERSION
