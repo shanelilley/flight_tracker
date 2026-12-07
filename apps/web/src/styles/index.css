@@ -83,8 +83,8 @@
 
 @utility glass {
   background: var(--ft-panel);
+  /* Unprefixed only: the minifier adds -webkit- for Safari itself, and collapses a hand-written pair to the prefixed one. */
   backdrop-filter: blur(22px) saturate(1.7);
-  -webkit-backdrop-filter: blur(22px) saturate(1.7);
   border: 1px solid var(--ft-line);
   box-shadow: var(--ft-shadow);
 }

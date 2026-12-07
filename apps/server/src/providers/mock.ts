@@ -169,6 +169,57 @@ function toAircraft(t: MockTemplate, s: MockState, nowMs: number): Aircraft {
   };
 }
 
+// prettier-ignore
+const FILLER_TYPES: Array<[type: string, desc: string, category: string, speedKt: number, altFt: number]> = [
+  ['B738', 'BOEING 737-800', 'A3', 440, 24000],
+  ['A320', 'AIRBUS A-320', 'A3', 430, 21000],
+  ['E190', 'EMBRAER ERJ-190', 'A3', 400, 16000],
+  ['A359', 'AIRBUS A-350-900', 'A5', 480, 38000],
+  ['DH8D', 'DE HAVILLAND DHC-8-400 Dash 8', 'A2', 270, 12000],
+  ['PC12', 'PILATUS PC-12', 'A1', 250, 9000],
+  ['C172', 'CESSNA 172 Skyhawk', 'A1', 105, 2500],
+  ['EC35', 'EUROCOPTER EC-135', 'A7', 125, 1400],
+];
+
+/** Small seeded PRNG (mulberry32) so filler traffic is identical on every run. */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function fillerTemplate(i: number): MockTemplate {
+  const r = seeded(i + 1);
+  const [type, desc, category, speedKt, altFt] = FILLER_TYPES[Math.floor(r() * FILLER_TYPES.length)]!;
+  const heli = category === 'A7';
+  const id = String(i + 1).padStart(3, '0');
+  return {
+    hex: (0xc10000 + i).toString(16),
+    callsign: heli ? `HEL${id}` : `SIM${id}`,
+    reg: `VH-S${id}`,
+    type,
+    desc,
+    operator: 'SIMULATED TRAFFIC',
+    year: 2000 + Math.floor(r() * 24),
+    category,
+    speedKt: Math.round(speedKt * (0.85 + r() * 0.3)),
+    altFt: Math.round((altFt * (0.5 + r())) / 100) * 100,
+    vrateFpm: r() < 0.4 ? Math.round((r() - 0.5) * 3000) : undefined,
+    track: Math.floor(r() * 360),
+    offset: (r() - 0.5) * 1.8,
+    phase: r(),
+    squawk: String(1000 + Math.floor(r() * 6000)),
+    orbit: heli
+      ? { bearing: Math.floor(r() * 360), distFrac: r() * 0.8, radiusM: 600 + r() * 2000 }
+      : undefined,
+  };
+}
+
 /** Deterministic synthetic traffic for demos, development and end-to-end tests (no network). */
 export class MockProvider implements LiveProvider {
   readonly info = {
@@ -181,8 +232,18 @@ export class MockProvider implements LiveProvider {
   readonly maxRadiusNm = 250;
   readonly reserveFraction = 0;
   private lastArea: AreaSubscription = { lat: -33.8688, lon: 151.2093, radiusNm: 25 };
+  private readonly templates: MockTemplate[];
 
-  constructor(private readonly now: () => number = Date.now) {}
+  /** `count` above the built-in fleet adds seeded filler traffic, e.g. for load testing. */
+  constructor(
+    private readonly now: () => number = Date.now,
+    count = T.length,
+  ) {
+    this.templates = [
+      ...T,
+      ...Array.from({ length: Math.max(0, count - T.length) }, (_, i) => fillerTemplate(i)),
+    ];
+  }
 
   dailyQuota(): number | undefined {
     return undefined;
@@ -199,11 +260,11 @@ export class MockProvider implements LiveProvider {
   async fetchArea(area: AreaSubscription): Promise<Aircraft[]> {
     this.lastArea = area;
     const nowMs = this.now();
-    return T.map((t) => toAircraft(t, stateAt(t, area, nowMs / 1000), nowMs));
+    return this.templates.map((t) => toAircraft(t, stateAt(t, area, nowMs / 1000), nowMs));
   }
 
   trace(hex: string, minutes = 20): TracePoint[] {
-    const t = T.find((x) => x.hex === hex);
+    const t = this.templates.find((x) => x.hex === hex);
     if (!t) return [];
     const nowS = this.now() / 1000;
     const pts: TracePoint[] = [];
@@ -226,7 +287,7 @@ export class MockProvider implements LiveProvider {
   }
 
   details(hex: string): AircraftDetails | undefined {
-    const t = T.find((x) => x.hex === hex);
+    const t = this.templates.find((x) => x.hex === hex);
     if (!t) return undefined;
     const airline = AIRLINES[t.callsign.slice(0, 3)];
     const route: FlightRoute | undefined = t.route

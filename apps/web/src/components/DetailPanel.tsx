@@ -116,12 +116,12 @@ function Panel({ track }: { track: Track }) {
           <div className="absolute inset-0 bg-linear-to-t from-[var(--ft-solid)] via-[color-mix(in_oklab,var(--ft-solid)_35%,transparent)] to-transparent" />
           {d?.photoCredit && (
             <a
-              href={d.photoLink ?? 'https://www.planespotters.net'}
+              href={d.photoLink ?? 'https://www.airport-data.com'}
               target="_blank"
               rel="noreferrer"
               className="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur hover:bg-black/60"
             >
-              <Camera className="size-3" /> {d.photoCredit} · planespotters.net
+              <Camera className="size-3" /> {d.photoCredit}
             </a>
           )}
           <div className="absolute top-2.5 right-2.5 flex gap-1">

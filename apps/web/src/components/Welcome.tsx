@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Binoculars, Box, Radar, Route } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, useIsPresent } from 'motion/react';
 import { applyPlace } from '../lib/places';
 import { LocationBar } from './LocationBar';
 import { BrandMark } from './TopBar';
@@ -21,9 +21,13 @@ const rise = {
 
 export function Welcome() {
   const qc = useQueryClient();
+  // While fading out, the hero must not take clicks, focus or screen-reader attention from the live view.
+  const present = useIsPresent();
   return (
     <motion.div
       className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-5"
+      inert={!present}
+      aria-hidden={!present || undefined}
       initial="hidden"
       animate="show"
       exit={{ opacity: 0, scale: 1.04, filter: 'blur(10px)', transition: { duration: 0.6 } }}
@@ -56,7 +60,7 @@ export function Welcome() {
       <motion.div
         variants={rise}
         transition={{ duration: 0.8 }}
-        className="pointer-events-auto relative mt-9 flex w-full justify-center"
+        className="pointer-events-auto relative z-10 mt-9 flex w-full justify-center"
       >
         <LocationBar hero />
       </motion.div>

@@ -51,7 +51,7 @@ export function createServices(config: Config, opts: ServiceOptions): Services {
   const locations = new LocationStore(db, 30, now);
   const quota = new QuotaLedger(db, now);
 
-  const mock = config.mock ? new MockProvider(now) : undefined;
+  const mock = config.mock ? new MockProvider(now, config.mockAircraft) : undefined;
   const adsblol = new AdsbLolProvider(http, config.adsblolApiKey, config.adsblolDailyQuota, now);
   const providers: LiveProvider[] = [
     new AdsbFiProvider(http, now),

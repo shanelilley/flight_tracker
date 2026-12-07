@@ -1,4 +1,4 @@
-import type { Layer, PickingInfo } from '@deck.gl/core';
+import { WebMercatorViewport, type Layer, type PickingInfo } from '@deck.gl/core';
 import { PathStyleExtension, type PathStyleExtensionProps } from '@deck.gl/extensions';
 import {
   IconLayer,
@@ -286,7 +286,7 @@ export class FlightScene {
     // --- Labels (decluttered at a lower rate) -----------------------------------------------
     if (ts - this.lastLabel > 1000 / LABEL_HZ || reduced) {
       this.lastLabel = ts;
-      this.labelSet = this.declutter(items, loc);
+      this.labelSet = this.declutter(items, loc, is3d);
     }
     const labels: LabelItem[] = [];
     if (settings.labelMode !== 'none') {
@@ -977,17 +977,20 @@ export class FlightScene {
       backgroundPadding: [7, 4, 7, 4],
       backgroundBorderRadius: 7,
       billboard: true,
+      // Labels are drawn last and must stay readable rather than being hidden behind 3D aircraft.
+      parameters: { depthCompare: 'always', depthWriteEnabled: false },
     });
   }
 
   /** Greedy screen-space label placement: important and nearby aircraft win. */
-  private declutter(items: Item[], loc?: LatLon): Set<string> {
+  private declutter(items: Item[], loc: LatLon | undefined, is3d: boolean): Set<string> {
     const s = getSettings();
     const out = new Set<string>();
     if (s.labelMode === 'none') return out;
     const lines = s.labelMode === 'detailed' ? 2 : 1;
     const w = this.map.getContainer().clientWidth;
     const h = this.map.getContainer().clientHeight;
+    const project = this.projector(is3d, w, h);
     const ranked = items
       .filter((i) => i.alpha > 0.3)
       .map((i) => ({
@@ -1002,17 +1005,41 @@ export class FlightScene {
     const boxes: Array<[number, number, number, number]> = [];
     for (const { i } of ranked) {
       if (out.size >= 80) break;
-      const p = this.map.project([i.pos[0], i.pos[1]]);
-      if (p.x < -40 || p.y < -40 || p.x > w + 40 || p.y > h + 40) continue;
+      const [px, py] = project(i.pos);
+      if (px < -40 || py < -40 || px > w + 40 || py > h + 40) continue;
       const name = displayName(i.t.ac);
       const bw = Math.max(name.length, lines === 2 ? 15 : 0) * 7.4 + 16;
       const bh = lines * 15 + 9;
-      const x0 = p.x + i.size * 0.5 + 6;
-      const box: [number, number, number, number] = [x0, p.y - bh / 2, x0 + bw, p.y + bh / 2];
+      const x0 = px + i.size * 0.5 + 6;
+      const box: [number, number, number, number] = [x0, py - bh / 2, x0 + bw, py + bh / 2];
       if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       boxes.push(box);
       out.add(i.hex);
     }
     return out;
+  }
+
+  /** Screen projection for label boxes. In 3D, aircraft float at altitude, which `map.project` ignores. */
+  private projector(is3d: boolean, width: number, height: number): (p: Item['pos']) => [number, number] {
+    if (!is3d)
+      return (p) => {
+        const s = this.map.project([p[0], p[1]]);
+        return [s.x, s.y];
+      };
+    const c = this.map.getCenter();
+    const vp = new WebMercatorViewport({
+      width,
+      height,
+      longitude: c.lng,
+      latitude: c.lat,
+      zoom: this.map.getZoom(),
+      pitch: this.map.getPitch(),
+      bearing: this.map.getBearing(),
+      padding: this.map.getPadding(),
+    });
+    return (p) => {
+      const [x = 0, y = 0] = vp.project(p);
+      return [x, y];
+    };
   }
 }

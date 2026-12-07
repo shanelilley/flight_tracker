@@ -160,7 +160,7 @@ export function LocationBar({ hero = false }: { hero?: boolean }) {
     return () => removeEventListener('pointerdown', onDown);
   }, [open, radiusOpen]);
 
-  async function commit(c: Candidate, r = radius): Promise<void> {
+  async function commit(c: Candidate): Promise<void> {
     setApplying(true);
     try {
       const label = c.kind === 'coords' ? await reverseLabel(c) : c.label;
@@ -169,7 +169,7 @@ export function LocationBar({ hero = false }: { hero?: boolean }) {
         query: c.kind === 'place' ? query || c.label : label,
         lat: c.lat,
         lon: c.lon,
-        radiusNm: r,
+        radiusNm: radius,
       });
       void qc.invalidateQueries({ queryKey: ['locations'] });
       setLocation({
@@ -224,8 +224,17 @@ export function LocationBar({ hero = false }: { hero?: boolean }) {
       return;
     }
     if (c.kind === 'recent' && c.saved) {
-      setText(c.label);
-      void commit(c, c.saved.radiusNm);
+      const s = c.saved;
+      setText(s.label);
+      setLocation({ lat: s.lat, lon: s.lon, label: s.label, radiusNm: s.radiusNm });
+      setOpen(false);
+      setPicked(undefined);
+      inputRef.current?.blur();
+      // A saved place is already resolved, so switch at once and record the use in the background.
+      api
+        .useLocation({ label: s.label, query: s.query, lat: s.lat, lon: s.lon, radiusNm: s.radiusNm })
+        .then(() => qc.invalidateQueries({ queryKey: ['locations'] }))
+        .catch(() => undefined);
       return;
     }
     setPicked(c);

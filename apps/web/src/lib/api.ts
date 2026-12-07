@@ -82,8 +82,8 @@ export const api = {
   providers: () => request<ProviderStatus[]>('/api/providers'),
 
   settings: () => request<Settings>('/api/settings'),
-  saveSettings: (patch: Partial<Settings>) =>
-    request<Settings>('/api/settings', { method: 'PUT', body: json(patch) }),
+  saveSettings: (patch: Partial<Settings>, opts: { keepalive?: boolean } = {}) =>
+    request<Settings>('/api/settings', { method: 'PUT', body: json(patch), keepalive: opts.keepalive }),
   resetSettings: () => request<Settings>('/api/settings', { method: 'DELETE' }),
 
   locations: () => request<SavedLocation[]>('/api/locations'),

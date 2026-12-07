@@ -2,7 +2,7 @@ import { bearingDeg, compassPoint, distanceM, type UnitSystem } from '@flight-tr
 import clsx from 'clsx';
 import { ArrowDownUp, ChevronLeft, List, Navigation, Plane, Radar, Search, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveVersion, useTicker } from '../hooks/useTicker';
 import { altText, displayName, distText, speedText } from '../lib/format';
 import { useTheme, type ResolvedTheme } from '../lib/theme';
@@ -16,6 +16,10 @@ import { SkyView } from './SkyView';
 import { Glyph, IconButton, Segmented } from './ui';
 
 type SortKey = 'dist' | 'alt' | 'name';
+
+/** Row pitch in the windowed aircraft list: a 56px row plus a 2px gap. */
+const ROW_H = 58;
+const OVERSCAN = 6;
 
 export function LeftPanel() {
   const open = useUi((s) => s.leftOpen);
@@ -110,6 +114,16 @@ function AircraftList() {
   const [query, setQuery] = useState('');
   const q = useDeferredValue(query.trim().toLowerCase());
   const [sort, setSort] = useState<SortKey>('dist');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewH, setViewH] = useState(800);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setViewH(el.clientHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const tracks = visibleTracks();
   const rows: Row[] = tracks.map((t) => ({
@@ -145,6 +159,8 @@ function AircraftList() {
     if (sort === 'name') return a.name.localeCompare(b.name);
     return a.dist - b.dist;
   });
+  const first = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
+  const last = Math.min(filtered.length, Math.ceil((scrollTop + viewH) / ROW_H) + OVERSCAN);
 
   const stats = { air: 0, heli: 0, ground: 0 };
   for (const t of tracks) {
@@ -207,24 +223,28 @@ function AircraftList() {
         </div>
       </div>
       <div
+        ref={scrollRef}
         className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         onMouseLeave={() => getUi().setHighlight(undefined)}
       >
         {filtered.length === 0 ? (
           <Empty filtered={!!q} />
         ) : (
-          <motion.ul layout className="space-y-0.5">
-            {filtered.slice(0, 250).map((r) => (
+          // Windowed: only rows near the viewport render, so hundreds of aircraft stay cheap.
+          <ul className="relative" style={{ height: filtered.length * ROW_H }}>
+            {filtered.slice(first, last).map((r, i) => (
               <AircraftRow
                 key={r.t.hex}
                 r={r}
+                y={(first + i) * ROW_H}
                 units={units}
                 theme={theme}
                 active={r.t.hex === selected}
                 hasLocation={!!location}
               />
             ))}
-          </motion.ul>
+          </ul>
         )}
       </div>
     </div>
@@ -233,12 +253,14 @@ function AircraftList() {
 
 function AircraftRow({
   r,
+  y,
   units,
   theme,
   active,
   hasLocation,
 }: {
   r: Row;
+  y: number;
   units: UnitSystem;
   theme: ResolvedTheme;
   active: boolean;
@@ -254,7 +276,12 @@ function AircraftRow({
       ? `${route.origin.iata ?? route.origin.icao} → ${route.destination.iata ?? route.destination.icao}`
       : (ac.typeDesc ?? ac.operator);
   return (
-    <motion.li layout="position" transition={{ type: 'spring', stiffness: 500, damping: 40 }}>
+    <motion.li
+      className="absolute inset-x-0 top-0"
+      initial={false}
+      animate={{ y }}
+      transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+    >
       <button
         type="button"
         onMouseEnter={() => getUi().setHighlight(t.hex)}
@@ -264,7 +291,7 @@ function AircraftRow({
           flyToAircraft(t.hex);
         }}
         className={clsx(
-          'group relative flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors',
+          'group relative flex h-14 w-full items-center gap-3 rounded-2xl px-2.5 text-left transition-colors',
           active ? 'bg-accent/12 ring-1 ring-accent/50 ring-inset' : 'hover:bg-hover',
           t.emergency && 'bg-danger/10 ring-1 ring-danger/50 ring-inset',
         )}

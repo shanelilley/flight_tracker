@@ -11,6 +11,7 @@ coverage/
 data/
 .data/
 .data-mock/
+.data-e2e/
 !apps/server/data/
 *.db
 *.db-journal

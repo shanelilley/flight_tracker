@@ -24,6 +24,7 @@ const EnvSchema = z.object({
   DATA_DIR: z.string().default('./data'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   PROVIDERS: optionalString,
+  MOCK_AIRCRAFT: z.coerce.number().int().min(0).max(5000).optional(),
   OPENSKY_CLIENT_ID: optionalString,
   OPENSKY_CLIENT_SECRET: optionalString,
   ADSBLOL_API_KEY: optionalString,
@@ -43,6 +44,8 @@ export interface Config {
   /** Provider ids forced by the environment, e.g. `mock`. Overrides the UI order. */
   providers?: string[];
   mock: boolean;
+  /** Size of the simulated fleet when the mock provider is active. */
+  mockAircraft?: number;
   opensky?: { clientId: string; clientSecret: string };
   adsblolApiKey?: string;
   adsblolDailyQuota?: number;
@@ -77,6 +80,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: e.LOG_LEVEL,
     providers,
     mock: providers?.includes('mock') ?? false,
+    mockAircraft: e.MOCK_AIRCRAFT,
     opensky:
       e.OPENSKY_CLIENT_ID && e.OPENSKY_CLIENT_SECRET
         ? { clientId: e.OPENSKY_CLIENT_ID, clientSecret: e.OPENSKY_CLIENT_SECRET }
