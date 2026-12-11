@@ -1,9 +1,12 @@
-import { nmToM, type ObserverLocation } from '@flight-tracker/shared';
+import { nmToM, type LatLon, type ObserverLocation } from '@flight-tracker/shared';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MlMap, PaddingOptions } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { onThemeApplied, useTheme } from '../lib/theme';
 import { live } from '../live/store';
+import { END, START, WRECK, type TimelineEvent } from '../memorial/mh370';
+import { MemorialScene } from '../memorial/scene';
+import { getMemorial, useMemorial } from '../memorial/store';
 import { getSettings, useSettings } from '../state/settings';
 import { getUi, useUi } from '../state/ui';
 import { FlightScene } from './scene';
@@ -12,6 +15,7 @@ import { buildStyle } from './style';
 const EARTH_CIRC = 40_075_016.686;
 const PANEL_W = 380;
 const DETAIL_W = 420;
+const MEMORIAL_W = 440;
 const TOPBAR_H = 76;
 
 // MapLibre 6 locates its worker relative to its own module URL, which bundlers rewrite; point it at the emitted asset.
@@ -19,6 +23,7 @@ maplibregl.setWorkerUrl(workerUrl);
 
 let map: MlMap | undefined;
 let scene: FlightScene | undefined;
+let memorial: MemorialScene | undefined;
 let globe = false;
 let spinRaf = 0;
 let spinning = false;
@@ -143,7 +148,8 @@ export function createMap(container: HTMLElement): () => void {
 
   m.on('load', () => {
     getUi().setMapReady();
-    if (getUi().location) scene?.attach();
+    if (getMemorial().open) enterMemorial();
+    else if (getUi().location) scene?.attach();
     else startSpin();
   });
   for (const ev of ['mousedown', 'touchstart', 'wheel'] as const) m.on(ev, stopSpin);
@@ -165,12 +171,29 @@ export function createMap(container: HTMLElement): () => void {
   );
   unsubs.push(
     useUi.subscribe((s, p) => {
-      if (s.view !== p.view) applyView(s.view);
-      if (s.locationNonce !== p.locationNonce && s.location) flyToLocation(s.location);
-      if (!s.location && p.location) returnToGlobe();
+      if (s.view !== p.view && !memorial) applyView(s.view);
+      if (s.locationNonce !== p.locationNonce && s.location) {
+        if (memorial) {
+          // A new location while the memorial is open: leave it and fly straight to the location.
+          teardownMemorial();
+          getMemorial().close();
+        }
+        flyToLocation(s.location);
+      }
+      if (!s.location && p.location && !memorial) returnToGlobe();
+      if (memorial) return;
       if (s.leftOpen !== p.leftOpen || Boolean(s.selected) !== Boolean(p.selected))
         m.easeTo({ padding: mapPadding(), duration: 450 });
       if (s.selected && s.selected !== p.selected && s.follow) flyToAircraft(s.selected);
+    }),
+  );
+  unsubs.push(
+    useMemorial.subscribe((s, p) => {
+      if (s.open && s.nonce !== p.nonce) {
+        if (getUi().mapReady) enterMemorial();
+      } else if (!s.open && p.open && memorial) exitMemorial();
+      else if (memorial && s.playing && !p.playing && s.t <= START + 60_000) flyToMemorial('route');
+      else if (memorial && !s.playing && p.playing && s.t >= END) flyToMemorial('wreck', 3200);
     }),
   );
   const onResize = () => m.resize();
@@ -180,6 +203,7 @@ export function createMap(container: HTMLElement): () => void {
     stopSpin();
     unsubs.forEach((u) => u());
     removeEventListener('resize', onResize);
+    teardownMemorial();
     scene?.detach();
     scene = undefined;
     m.remove();
@@ -282,4 +306,103 @@ export function flyToAircraft(hex: string): void {
 
 export function bearingDeg(): number {
   return map?.getBearing() ?? 0;
+}
+
+// --- MH370 memorial ----------------------------------------------------------------------------
+
+/** Keeps the memorial panel and replay bar clear of the focus point. */
+function memorialPadding(): PaddingOptions {
+  if (!wide()) return { top: TOPBAR_H, bottom: Math.round(innerHeight * 0.5), left: 0, right: 0 };
+  return { top: TOPBAR_H, bottom: 132, left: 24, right: MEMORIAL_W + 24 };
+}
+
+function enterMemorial(): void {
+  if (!map) return;
+  const m = map;
+  stopSpin();
+  scene?.detach();
+  if (getUi().selected) getUi().select(undefined);
+  teardownMemorial();
+  if (!globe || m.getProjection()?.type !== 'globe') {
+    globe = true;
+    m.setProjection({ type: 'globe' });
+    applyStyle();
+  }
+  m.setMaxPitch(70);
+  m.touchPitch.enable();
+  // The deck overlay picks its globe view when it is added, so it must be attached after the projection switch.
+  memorial = new MemorialScene(m, flyToMemorialEvent);
+  memorial.attach();
+  flyToMemorial('wreck', 6500);
+}
+
+function teardownMemorial(): void {
+  if (!memorial) return;
+  memorial.detach();
+  memorial = undefined;
+}
+
+function exitMemorial(): void {
+  if (!map) return;
+  const m = map;
+  teardownMemorial();
+  const view = getUi().view;
+  const loc = getUi().location;
+  m.once('moveend', () => {
+    if (memorial) return;
+    if (view === '3d') {
+      m.setMaxPitch(85);
+    } else {
+      m.setMaxPitch(0);
+      m.touchPitch.disable();
+    }
+  });
+  if (loc) flyToLocation(loc);
+  else returnToGlobe();
+}
+
+function flyToMemorialEvent(ev: TimelineEvent): void {
+  const mem = getMemorial();
+  mem.pause();
+  mem.seek(ev.t);
+  mem.setFocus(ev.id);
+  if (ev.pos) flyToMemorial(ev.pos);
+}
+
+/** Camera moves within the memorial: the presumed wreck site, the whole route, or a point of interest. */
+export function flyToMemorial(target: 'wreck' | 'route' | LatLon, duration = 2600): void {
+  if (!map || !memorial) return;
+  const m = map;
+  const padding = memorialPadding();
+  const reduced = getSettings().reducedMotion;
+  if (target === 'route') {
+    const cam = m.cameraForBounds(
+      [
+        [62, -40],
+        [106, 10],
+      ],
+      { padding },
+    );
+    m.flyTo({
+      center: cam?.center ?? [86, -14],
+      zoom: Math.min(cam?.zoom ?? 2.6, 3.1),
+      pitch: 18,
+      bearing: 0,
+      padding,
+      duration: reduced ? 0 : duration,
+      essential: true,
+    });
+    return;
+  }
+  const at = target === 'wreck' ? WRECK : target;
+  m.flyTo({
+    center: [at.lon, at.lat],
+    zoom: target === 'wreck' ? (wide() ? 4.4 : 3.6) : 4.8,
+    pitch: target === 'wreck' ? 38 : 30,
+    bearing: target === 'wreck' ? -12 : 0,
+    padding,
+    duration: reduced ? 0 : duration,
+    curve: 1.6,
+    essential: true,
+  });
 }

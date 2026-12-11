@@ -18,6 +18,15 @@ interface ThemeStore {
 
 export const useTheme = create<ThemeStore>(() => ({ theme: resolveTheme(getSettings().theme) }));
 
+/** Temporarily forces a theme regardless of the setting (e.g. the dark MH370 memorial). */
+let override: ResolvedTheme | undefined;
+const desired = (): ResolvedTheme => override ?? resolveTheme(getSettings().theme);
+
+export function setThemeOverride(theme: ResolvedTheme | undefined): void {
+  override = theme;
+  if (typeof document !== 'undefined') applyResolved(desired());
+}
+
 /** Hooks invoked while the theme changes (e.g. to wait for the map style) so the reveal captures the new look. */
 const pendingWork = new Set<() => Promise<void>>();
 export function onThemeApplied(fn: () => Promise<void>): () => void {
@@ -79,7 +88,7 @@ function applyResolved(theme: ResolvedTheme): void {
 
 /** Keeps the resolved theme in sync with the setting and the OS preference. */
 export function startThemeSync(): () => void {
-  const sync = () => applyResolved(resolveTheme(getSettings().theme));
+  const sync = () => applyResolved(desired());
   const unsub = useSettings.subscribe((s, prev) => {
     if (s.settings.theme !== prev.settings.theme) sync();
     if (s.settings.reducedMotion !== prev.settings.reducedMotion)

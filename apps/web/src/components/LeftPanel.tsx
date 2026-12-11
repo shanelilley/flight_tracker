@@ -9,6 +9,8 @@ import { useTheme, type ResolvedTheme } from '../lib/theme';
 import { visibleTracks, type Track } from '../live/store';
 import { flyToAircraft } from '../map/controller';
 import { altitudeColor, rgbCss } from '../map/palette';
+import { isMh370EasterEgg } from '../memorial/mh370';
+import { getMemorial } from '../memorial/store';
 import { routeCache } from '../state/enrich';
 import { useSetting } from '../state/settings';
 import { getUi, useUi } from '../state/ui';
@@ -176,7 +178,15 @@ function AircraftList() {
           <Search className="size-4 shrink-0 text-faint" />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              if (isMh370EasterEgg(e.target.value)) {
+                setQuery('');
+                e.currentTarget.blur();
+                getMemorial().start();
+                return;
+              }
+              setQuery(e.target.value);
+            }}
             placeholder="Filter by callsign, type, airline, route…"
             className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
           />

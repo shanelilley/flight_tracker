@@ -42,6 +42,17 @@ public, near-real-time ADS-B data.
   often details and routes are re-fetched, the trail length, predicted-path length, search radius, labels and more.
 - **Light, dark and auto themes**, aviation or metric units, and a reduce-motion mode.
 - **Automatic failover between data sources**, with per-source status, quota meters and ordering in Settings.
+- **A hidden memorial.** Type `easter egg MH370` into the location search or the aircraft filter to fly to the
+  presumed resting place of Malaysia Airlines Flight 370, which disappeared on 8 March 2014 with 239 people on board.
+  The memorial includes:
+  - an artist's impression of the wreckage
+  - a replay of the known and reconstructed flight path and its altitude
+  - the seven Inmarsat satellite arcs
+  - the search areas and the debris found ashore
+  - a timeline, and links to the investigations and reporting it draws on
+
+  The southern track and the wreck location (CSIRO's 2017 drift estimate) are reconstructions; the aircraft has
+  never been found.
 
 ## Accounts: what do I need to register for?
 

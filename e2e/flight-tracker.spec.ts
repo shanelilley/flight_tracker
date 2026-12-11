@@ -110,3 +110,20 @@ test('settings expose refresh controls and close with Escape', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
 });
+
+test('the MH370 easter egg opens a memorial and closes back to the globe', async ({ page }) => {
+  await locationField(page).fill('easter egg MH370');
+  const memorial = page.getByRole('complementary', { name: 'MH370 memorial' });
+  await expect(memorial).toBeVisible();
+  await expect(welcome(page)).toBeHidden();
+  await expect(memorial.getByRole('heading', { name: 'MH370' })).toBeVisible();
+  await expect(memorial.getByRole('link', { name: /Wikipedia/ }).first()).toHaveAttribute(
+    'href',
+    /wikipedia\.org/,
+  );
+  await page.getByRole('button', { name: 'Replay the flight' }).click();
+  await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close memorial' }).click();
+  await expect(memorial).toBeHidden();
+  await expect(welcome(page)).toBeVisible();
+});

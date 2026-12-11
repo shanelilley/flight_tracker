@@ -26,6 +26,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { timeAgo } from '../lib/format';
+import { isMh370EasterEgg } from '../memorial/mh370';
+import { getMemorial } from '../memorial/store';
 import { useSetting } from '../state/settings';
 import { toast } from '../state/toasts';
 import { useUi } from '../state/ui';
@@ -340,6 +342,14 @@ export function LocationBar({ hero = false }: { hero?: boolean }) {
             e.currentTarget.select();
           }}
           onChange={(e) => {
+            if (isMh370EasterEgg(e.target.value)) {
+              setText(location?.label ?? '');
+              setPicked(undefined);
+              setOpen(false);
+              inputRef.current?.blur();
+              getMemorial().start();
+              return;
+            }
             setText(e.target.value);
             setPicked(undefined);
             setOpen(true);
