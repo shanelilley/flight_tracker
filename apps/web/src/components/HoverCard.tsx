@@ -19,7 +19,8 @@ import { altitudeColor, rgbCss } from '../map/palette';
 import { useDetails } from '../state/enrich';
 import { useSetting } from '../state/settings';
 import { useUi } from '../state/ui';
-import { Flag, Glyph, Pill, Shimmer } from './ui';
+import { Flag, Pill, Shimmer } from './ui';
+import { AircraftArt } from './ui/AircraftArt';
 
 const W = 348;
 
@@ -110,7 +111,14 @@ export function CardBody({
       <div className={clsx('px-4 pb-3.5', photo || loading ? '-mt-7 relative' : 'pt-3.5')}>
         <div className="flex items-center gap-2.5">
           <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-solid/80 ring-1 ring-line">
-            <Glyph cls={track.cls} color={color} rotate={pose.trackDeg} size={26} rotor />
+            <AircraftArt
+              track={track}
+              airlineIcao={s.airlineIcao}
+              color={color}
+              rotate={pose.trackDeg}
+              size={26}
+              rotor
+            />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">

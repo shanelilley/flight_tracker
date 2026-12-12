@@ -10,7 +10,8 @@ import { visibleTracks, type Track } from '../live/store';
 import { altitudeColor, rgbCss } from '../map/palette';
 import { useSetting } from '../state/settings';
 import { getUi, useUi } from '../state/ui';
-import { Glyph, SectionTitle } from './ui';
+import { SectionTitle } from './ui';
+import { AircraftArt } from './ui/AircraftArt';
 
 const SIZE = 320;
 const C = SIZE / 2;
@@ -202,7 +203,7 @@ export function SkyView() {
                   style={{ color, ['--tw-ring-color' as string]: color }}
                 />
               )}
-              <Glyph cls={t.cls} color={color} rotate={t.pose.trackDeg} size={hot ? 26 : 20} rotor />
+              <AircraftArt track={t} color={color} rotate={t.pose.trackDeg} size={hot ? 26 : 20} rotor />
               <span
                 className={clsx(
                   'pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded-md px-1 text-[9.5px] font-bold whitespace-nowrap',

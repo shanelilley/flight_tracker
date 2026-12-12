@@ -24,6 +24,11 @@ public, near-real-time ADS-B data.
   WebGL from OpenStreetMap vector tiles, with hand-tuned dark and light styles, hillshading and 3D buildings.
 - **Live, animated traffic.** Aircraft glide smoothly between position reports, are coloured by altitude and
   drawn with type-specific silhouettes (airliners, jets, props, gliders, helicopters with spinning rotors).
+- **Aircraft that look like the real thing.** About 110 aircraft types are drawn to scale from their real
+  planforms (wing sweep, engines, winglets, T-tails, propellers, the 747 hump), painted in stylised liveries for
+  about 130 airlines (Qantas, Jetstar, Virgin Australia, Rex, Emirates, British Airways and more). In 2D they are
+  top-down scale models with an altitude halo. In 3D they are textured models with fin art and fuselage titles.
+  Switch back to altitude-coloured silhouettes with **Aircraft: Livery / Altitude** in Map layers or Settings.
 - **Flight paths.**
   - Where it has been: a fading trail, plus the full flight track for the selected aircraft.
   - Where it is going: a predicted path from its current track and turn rate.
@@ -158,8 +163,8 @@ these environment variables, all of them optional:
 
 The in-app settings cover:
 
-- **Appearance:** theme, units, start in 2D or 3D, terrain, 3D buildings and terrain, altitude exaggeration,
-  reduce motion.
+- **Appearance:** theme, units, start in 2D or 3D, aircraft style (airline livery or altitude colours), terrain,
+  3D buildings and terrain, altitude exaggeration, reduce motion.
 - **Updates and refreshes:** live refresh interval (2–60 s, default 5 s), how long unseen aircraft linger, and how
   long details and routes are cached.
 - **Map and flight paths:** search radius (5–250 nm), trail length, predicted-path length, routes (off, selected

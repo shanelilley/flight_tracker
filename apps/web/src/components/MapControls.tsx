@@ -133,6 +133,19 @@ function LayersPopover({ onClose }: { onClose: () => void }) {
       </div>
       <div className="space-y-3">
         <div>
+          <div className="mb-1.5 text-[11px] font-semibold text-muted">Aircraft</div>
+          <Segmented
+            size="sm"
+            className="w-full"
+            value={s.aircraftStyle}
+            onChange={(v) => update({ aircraftStyle: v })}
+            options={[
+              { value: 'livery', label: 'Airline livery' },
+              { value: 'altitude', label: 'Altitude colour' },
+            ]}
+          />
+        </div>
+        <div>
           <div className="mb-1.5 text-[11px] font-semibold text-muted">Labels</div>
           <Segmented
             size="sm"

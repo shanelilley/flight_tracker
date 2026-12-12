@@ -45,6 +45,7 @@ import { useSetting } from '../state/settings';
 import { getUi, useUi } from '../state/ui';
 import { TraceChart, type ChartPoint } from './TraceChart';
 import { Flag, Glyph, IconButton, Pill, SectionTitle, Shimmer, Stat } from './ui';
+import { AircraftArt } from './ui/AircraftArt';
 
 export function DetailPanel() {
   const selected = useUi((s) => s.selected);
@@ -155,7 +156,14 @@ function Panel({ track }: { track: Track }) {
         <div className="absolute inset-x-0 bottom-0 px-5 pb-3">
           <div className="flex items-end gap-3">
             <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-solid/85 shadow-lg ring-1 ring-line backdrop-blur">
-              <Glyph cls={track.cls} color={color} rotate={pose.trackDeg} size={36} rotor />
+              <AircraftArt
+                track={track}
+                airlineIcao={s.airlineIcao}
+                color={color}
+                rotate={pose.trackDeg}
+                size={36}
+                rotor
+              />
             </div>
             <div className="min-w-0 flex-1 pb-0.5">
               <div className="flex items-center gap-2">
@@ -197,7 +205,7 @@ function NoPhoto({ track, color }: { track: Track; color: string }) {
   return (
     <div className="relative grid size-full place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--ft-accent)_18%,transparent),transparent_70%)]">
       <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(var(--ft-line)_1px,transparent_1px),linear-gradient(90deg,var(--ft-line)_1px,transparent_1px)] [background-size:24px_24px]" />
-      <Glyph cls={track.cls} color={color} rotate={45} size={96} rotor className="opacity-80" />
+      <AircraftArt track={track} color={color} rotate={45} size={110} rotor className="opacity-90" />
     </div>
   );
 }

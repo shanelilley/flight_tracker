@@ -31,13 +31,18 @@ import { prefetchRoutes, routeCache } from '../state/enrich';
 import { getSettings } from '../state/settings';
 import { getUi } from '../state/ui';
 import { buildIconAtlas } from './icons';
+import { lookFor, type Look } from './look';
+import { LiveryMeshLayer, liveryModel, liverySkin } from './liveryModel';
 import { getMeshes, MESH_FOR_CLASS, REAL_LENGTH_M, type MeshKind } from './meshes';
 import { altitudeColor, SCENE_PALETTES, type RGB, type RGBA } from './palette';
+import { artIcon, haloIcon } from './planeArt';
 import { rangeRings } from './rings';
 
 const FT_TO_M = 0.3048;
 const EARTH_CIRC = 40_075_016.686;
 const ICON_PX = 38;
+/** Livery models carry more detail than silhouettes, so they're drawn a little larger. */
+const ART_SCALE = 1.3;
 const LABEL_HZ = 4;
 const TRAIL_HZ = 4;
 
@@ -55,6 +60,8 @@ interface Item {
   hot: boolean;
   bank: number;
   pitch: number;
+  /** Airline-livery scale model, when the livery style is on and the class has one. */
+  look?: Look;
 }
 
 interface LabelItem {
@@ -233,6 +240,8 @@ export class FlightScene {
     // --- Aircraft items --------------------------------------------------------------------
     const items: Item[] = [];
     const zoomSize = Math.max(0.62, Math.min(1.15, 0.62 + (zoom - 6) * 0.09));
+    const artZoom = Math.max(0.62, Math.min(1.45, 0.62 + (zoom - 6) * 0.11));
+    const liveries = settings.aircraftStyle === 'livery';
     for (const t of live.tracks.values()) {
       if (!settings.showGround && t.ac.onGround) continue;
       const pose = currentPose(t, now);
@@ -252,6 +261,7 @@ export class FlightScene {
       const vr = (t.ac.geomRateFpm ?? t.ac.baroRateFpm ?? 0) / 196.85;
       const pitch =
         speedMs > 20 ? -Math.max(-15, Math.min(15, (Math.atan2(vr, speedMs) * 180) / Math.PI)) : 0;
+      const look = liveries ? lookFor(t) : undefined;
       items.push({
         t,
         hex: t.hex,
@@ -261,11 +271,15 @@ export class FlightScene {
         track: pose.trackDeg,
         color,
         alpha,
-        size: ICON_PX * zoomSize * t.scale * (selected ? 1.22 : 1),
+        size:
+          (look && !is3d ? ICON_PX * ART_SCALE * artZoom : ICON_PX * zoomSize) *
+          t.scale *
+          (selected ? 1.22 : 1),
         selected,
         hot,
         bank: t.ac.onGround ? 0 : bank,
         pitch: t.ac.onGround ? 0 : pitch,
+        look,
       });
     }
     // Draw the selected aircraft last so it sits on top.
@@ -761,11 +775,13 @@ export class FlightScene {
   private layers2d(items: Item[], theme: ResolvedTheme, now: number, reduced: boolean): Layer[] {
     const pal = SCENE_PALETTES[theme];
     const helis = items.filter((i) => i.t.cls === 'helicopter');
+    const art = items.filter((i) => i.look);
+    const plain = art.length ? items.filter((i) => !i.look) : items;
     const spin = reduced ? 0 : (now * 1.1) % 360;
     return [
       new IconLayer<Item>({
         id: 'aircraft-halo',
-        data: items,
+        data: plain,
         pickable: true,
         iconAtlas: this.atlas.url,
         iconMapping: this.atlas.mapping,
@@ -781,9 +797,23 @@ export class FlightScene {
           return withAlpha(base, pal.haloAlpha * d.alpha);
         },
       }),
+      // Livery models keep their paint, so altitude moves into the glow around them.
+      new IconLayer<Item>({
+        id: 'aircraft-art-halo',
+        data: art,
+        pickable: true,
+        getIcon: (d) => haloIcon(d.look!.airframe),
+        getPosition: (d) => d.pos,
+        getAngle: (d) => d.angle,
+        getSize: (d) => d.size,
+        sizeUnits: 'pixels',
+        billboard: false,
+        getColor: (d) =>
+          d.selected || d.hot ? withAlpha(pal.accent, d.alpha) : withAlpha(d.color, 0.9 * d.alpha),
+      }),
       new IconLayer<Item>({
         id: 'aircraft',
-        data: items,
+        data: plain,
         iconAtlas: this.atlas.url,
         iconMapping: this.atlas.mapping,
         getIcon: (d) => d.t.cls,
@@ -793,6 +823,17 @@ export class FlightScene {
         sizeUnits: 'pixels',
         billboard: false,
         getColor: (d) => withAlpha(d.color, d.alpha),
+      }),
+      new IconLayer<Item>({
+        id: 'aircraft-art',
+        data: art,
+        getIcon: (d) => artIcon(d.look!.airframe, d.look!.livery),
+        getPosition: (d) => d.pos,
+        getAngle: (d) => d.angle,
+        getSize: (d) => d.size,
+        sizeUnits: 'pixels',
+        billboard: false,
+        getColor: (d) => [255, 255, 255, Math.round(255 * d.alpha)],
       }),
       new IconLayer<Item>({
         id: 'rotors',
@@ -856,7 +897,15 @@ export class FlightScene {
       }),
     );
     const byKind = new Map<MeshKind, Item[]>();
+    const byLook = new Map<string, Item[]>();
     for (const it of items) {
+      if (it.look) {
+        const key = `${it.look.airframe.id}|${it.look.livery.id}`;
+        const arr = byLook.get(key);
+        if (arr) arr.push(it);
+        else byLook.set(key, [it]);
+        continue;
+      }
       const k = MESH_FOR_CLASS[it.t.cls];
       const arr = byKind.get(k);
       if (arr) arr.push(it);
@@ -864,10 +913,14 @@ export class FlightScene {
     }
     const scaleFor = (d: Item): number => {
       const mpp = (EARTH_CIRC * Math.cos((d.pos[1] * Math.PI) / 180)) / (512 * 2 ** zoom);
-      return Math.max(
-        REAL_LENGTH_M[d.t.cls] * (d.t.cls === 'widebody' && d.t.scale > 1.3 ? 1.15 : 1),
-        d.size * 1.25 * mpp,
-      );
+      const real = d.look
+        ? d.look.airframe.length
+        : REAL_LENGTH_M[d.t.cls] * (d.t.cls === 'widebody' && d.t.scale > 1.3 ? 1.15 : 1);
+      return Math.max(real, d.size * 1.25 * mpp);
+    };
+    const getScale = (d: Item): [number, number, number] => {
+      const s = scaleFor(d);
+      return [s, s, s];
     };
     for (const [kind, data] of byKind) {
       layers.push(
@@ -877,12 +930,27 @@ export class FlightScene {
           mesh: meshes[kind] as never,
           getPosition: (d) => d.pos,
           getOrientation: (d) => [d.pitch, 90 - d.track, d.bank],
-          getScale: (d) => {
-            const s = scaleFor(d);
-            return [s, s, s];
-          },
+          getScale,
           getColor: (d) => withAlpha(d.hot ? pal.accent : d.color, d.alpha),
           material: { ambient: 0.45, diffuse: 0.7, shininess: 48, specularColor: [255, 255, 255] },
+          pickable: true,
+        }),
+      );
+    }
+    // Type-accurate models wearing their airline's paint (one layer per airframe + livery skin).
+    for (const [key, data] of byLook) {
+      const { airframe, livery } = data[0]!.look!;
+      layers.push(
+        new LiveryMeshLayer({
+          id: `livery3d-${key}`,
+          data,
+          mesh: liveryModel(airframe) as never,
+          texture: liverySkin(airframe, livery) as never,
+          getPosition: (d) => d.pos,
+          getOrientation: (d) => [d.pitch, 90 - d.track, d.bank],
+          getScale,
+          getColor: (d) => [255, 255, 255, Math.round(255 * d.alpha)],
+          material: { ambient: 0.55, diffuse: 0.6, shininess: 96, specularColor: [235, 240, 250] },
           pickable: true,
         }),
       );

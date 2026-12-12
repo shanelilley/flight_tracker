@@ -268,6 +268,17 @@ function Drawer() {
               ]}
             />
           </Field>
+          <Field label="Aircraft" hint="Airline livery models, or silhouettes coloured by altitude">
+            <Segmented
+              size="sm"
+              value={s.aircraftStyle}
+              onChange={set('aircraftStyle')}
+              options={[
+                { value: 'livery', label: 'Livery' },
+                { value: 'altitude', label: 'Altitude' },
+              ]}
+            />
+          </Field>
           <Field label="Labels">
             <Segmented
               size="sm"

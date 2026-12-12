@@ -4,6 +4,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type ViewMode = '2d' | '3d';
 export type LabelMode = 'none' | 'callsign' | 'detailed';
 export type RouteMode = 'none' | 'selected' | 'all';
+/** Map aircraft as airline-livery scale models, or as silhouettes coloured by altitude. */
+export type AircraftStyle = 'livery' | 'altitude';
 
 export interface Settings {
   theme: ThemePreference;
@@ -21,6 +23,7 @@ export interface Settings {
   staleTimeoutS: number;
   defaultRadiusNm: number;
   labelMode: LabelMode;
+  aircraftStyle: AircraftStyle;
   showAirports: boolean;
   showGround: boolean;
   showRangeRings: boolean;
@@ -56,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   staleTimeoutS: 60,
   defaultRadiusNm: 25,
   labelMode: 'callsign',
+  aircraftStyle: 'livery',
   showAirports: true,
   showGround: false,
   showRangeRings: true,
@@ -106,6 +110,7 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     staleTimeoutS: Math.round(clamp(s.staleTimeoutS, 15, 300, d.staleTimeoutS)),
     defaultRadiusNm: clamp(s.defaultRadiusNm, 1, MAX_RADIUS_NM, d.defaultRadiusNm),
     labelMode: oneOf(s.labelMode, ['none', 'callsign', 'detailed'] as const, d.labelMode),
+    aircraftStyle: oneOf(s.aircraftStyle, ['livery', 'altitude'] as const, d.aircraftStyle),
     showAirports: bool(s.showAirports, d.showAirports),
     showGround: bool(s.showGround, d.showGround),
     showRangeRings: bool(s.showRangeRings, d.showRangeRings),

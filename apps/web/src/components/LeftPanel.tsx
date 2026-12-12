@@ -15,7 +15,8 @@ import { routeCache } from '../state/enrich';
 import { useSetting } from '../state/settings';
 import { getUi, useUi } from '../state/ui';
 import { SkyView } from './SkyView';
-import { Glyph, IconButton, Segmented } from './ui';
+import { IconButton, Segmented } from './ui';
+import { AircraftArt } from './ui/AircraftArt';
 
 type SortKey = 'dist' | 'alt' | 'name';
 
@@ -307,7 +308,7 @@ function AircraftRow({
         )}
       >
         <div className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-fg/[0.05]">
-          <Glyph cls={t.cls} color={color} rotate={t.pose.trackDeg} size={24} rotor />
+          <AircraftArt track={t} color={color} rotate={t.pose.trackDeg} size={24} rotor />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5">
