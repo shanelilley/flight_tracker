@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { setThemeOverride } from '../lib/theme';
 import { flyToDisaster } from '../map/controller';
 import { Flag, IconButton, Pill, SectionTitle, Segmented, Stat } from '../components/ui';
 import { DISASTERS } from './curated';
@@ -54,12 +53,7 @@ export function Disasters() {
   const openId = useDisasters((s) => s.openId);
   const d = find(openId);
 
-  // A night sky suits a disaster briefing, whatever the user's theme; theirs returns on close.
-  useEffect(() => {
-    if (!indexOpen && !d) return;
-    setThemeOverride('dark');
-    return () => setThemeOverride(undefined);
-  }, [indexOpen, d]);
+  // The user's theme is kept throughout the disaster briefing.
 
   useEffect(() => {
     if (!indexOpen && !d) return;
