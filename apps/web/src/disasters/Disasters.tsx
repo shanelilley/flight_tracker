@@ -110,7 +110,7 @@ function Index() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="absolute inset-0 z-40 grid place-items-center bg-black/55 px-4 backdrop-blur-sm"
+      className="absolute inset-0 z-20 grid place-items-center bg-black/55 px-4 backdrop-blur-sm"
       onClick={closeIndex}
     >
       <motion.aside
