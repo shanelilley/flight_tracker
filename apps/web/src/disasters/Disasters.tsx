@@ -736,16 +736,29 @@ export function DisastersButton() {
   }, [menuOpen]);
 
   return (
-    <div ref={wrapRef} className="absolute bottom-12 left-3 z-30">
-      <div className="glass inline-flex items-center overflow-hidden rounded-xl">
+    <div ref={wrapRef} className="relative">
+      <div
+        className={clsx(
+          'glass inline-flex h-12 items-center overflow-hidden rounded-2xl transition-shadow',
+          menuOpen && 'glow',
+        )}
+      >
         <button
           type="button"
           onClick={openIndex}
-          title="Great airline disasters"
-          className="inline-flex items-center gap-2 px-3 py-2 text-[12.5px] font-semibold text-muted transition-colors hover:text-fg"
+          title="Great airline disasters — browse the full index"
+          className="group inline-flex h-full items-center gap-2.5 pr-2 pl-3.5 transition-colors hover:bg-hover"
         >
-          <AlertTriangle className="size-4 text-danger" />
-          Disasters
+          <span className="relative grid size-7 place-items-center rounded-xl bg-danger/12 ring-1 ring-danger/25">
+            <span className="ft-ping absolute inset-0 rounded-xl bg-danger/20" aria-hidden />
+            <AlertTriangle className="relative size-4 text-danger" />
+          </span>
+          <span className="leading-none">
+            <span className="block text-[12.5px] font-extrabold tracking-tight text-fg">Disasters</span>
+            <span className="mt-1 block text-[9px] font-bold tracking-[0.18em] text-faint uppercase">
+              30 years of aviation
+            </span>
+          </span>
         </button>
         <button
           type="button"
@@ -754,7 +767,7 @@ export function DisastersButton() {
           aria-label="Choose a disaster to replay"
           title="Choose a disaster to replay"
           onClick={() => setMenuOpen((v) => !v)}
-          className="grid h-full self-stretch place-items-center border-l border-line px-1.5 text-faint transition-colors hover:text-fg"
+          className="grid h-full self-stretch place-items-center border-l border-line px-2.5 text-faint transition-colors hover:bg-hover hover:text-fg"
         >
           <ChevronDown className={clsx('size-4 transition-transform', menuOpen && 'rotate-180')} />
         </button>
@@ -768,7 +781,7 @@ export function DisastersButton() {
             transition={{ duration: 0.14 }}
             role="listbox"
             aria-label="Great airline disasters"
-            className="glass absolute bottom-full left-0 z-50 mb-1.5 max-h-[60dvh] w-[320px] overflow-y-auto rounded-2xl p-1.5"
+            className="glass scroll-thin absolute top-full right-0 z-50 mt-2 max-h-[min(60dvh,520px)] w-[340px] overflow-y-auto rounded-2xl p-1.5"
           >
             {DISASTERS.map((d) => (
               <button

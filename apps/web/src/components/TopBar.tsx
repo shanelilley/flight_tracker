@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { setThemeOrigin, useTheme } from '../lib/theme';
 import { useSetting, useSettings } from '../state/settings';
 import { useUi } from '../state/ui';
+import { DisastersButton } from '../disasters/Disasters';
 import { LiveBadge } from './LiveBadge';
 import { LocationBar } from './LocationBar';
 import { IconButton, Segmented } from './ui';
@@ -93,8 +94,9 @@ export function TopBar() {
   return (
     <header className="pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start gap-3">
       <Brand compact={!!location && innerWidth < 1100} />
-      <div className="pointer-events-auto flex min-w-0 flex-1 justify-center">
+      <div className="pointer-events-auto flex min-w-0 flex-1 items-center justify-center gap-3">
         {location && <LocationBar />}
+        <DisastersButton />
       </div>
       <div className="glass pointer-events-auto flex h-12 items-center gap-1 rounded-2xl px-1.5">
         {location && <LiveBadge />}

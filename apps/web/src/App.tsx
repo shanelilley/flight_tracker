@@ -8,7 +8,7 @@ import { StatusBar } from './components/StatusBar';
 import { Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { Welcome } from './components/Welcome';
-import { Disasters, DisastersButton } from './disasters/Disasters';
+import { Disasters } from './disasters/Disasters';
 import { useDisasters } from './disasters/store';
 import { useOverheadAlerts } from './hooks/useOverheadAlerts';
 import { MapView } from './map/MapView';
@@ -34,7 +34,6 @@ export function App() {
       {!memorial && !disasters && <MapControls />}
       <Memorial />
       <Disasters />
-      {!memorial && !disasters && <DisastersButton />}
       <StatusBar />
       <HoverCard />
       <Toasts />
