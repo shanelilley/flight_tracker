@@ -225,7 +225,7 @@ export class MockProvider implements LiveProvider {
   readonly info = {
     id: 'mock',
     name: 'Simulated traffic',
-    url: 'https://github.com/slilley_inta/flight_tracker',
+    url: 'https://github.com/shanelilley/flight_tracker',
     attribution: 'Simulated traffic',
   };
   readonly minIntervalMs = 0;

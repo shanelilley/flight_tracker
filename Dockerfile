@@ -25,7 +25,7 @@ FROM node:${NODE_VERSION}-alpine AS runtime
 
 LABEL org.opencontainers.image.title="Flight Tracker" \
       org.opencontainers.image.description="Identify the aircraft flying over you: live, animated, vector-rendered flight map." \
-      org.opencontainers.image.source="https://github.com/slilley_inta/flight_tracker"
+      org.opencontainers.image.source="https://github.com/shanelilley/flight_tracker"
 
 RUN apk add --no-cache tzdata
 
