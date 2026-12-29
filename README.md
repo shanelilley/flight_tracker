@@ -107,7 +107,7 @@ together with `docker-compose.yml`, `.env.example` and `INSTALL.md`. It also lea
 
 #### 1. Copy the source to the NAS
 
-1. Get the source on your PC: `git clone https://github.com/shanelilley/flight_tracker.git`, or on GitHub choose
+1. Get the source on your PC: `git clone https://github.com/slilley_inta/flight_tracker.git`, or on GitHub choose
    **Code → Download ZIP** and extract it.
 2. In **File Station**, create a folder such as `docker/flight-tracker` and upload the contents of the source folder
    into it, so that `Dockerfile` and `docker-compose.yml` sit directly inside `docker/flight-tracker`.

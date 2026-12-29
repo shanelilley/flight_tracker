@@ -97,6 +97,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       firstExisting([e.ASSETS_DIR, resolve(here, '../data'), resolve(here, 'data')], 'airports.json') ??
       resolve(here, '../data'),
     version,
-    userAgent: `FlightTracker/${version} (+https://github.com/shanelilley/flight_tracker${contact})`,
+    userAgent: `FlightTracker/${version} (+https://github.com/slilley_inta/flight_tracker${contact})`,
   };
 }

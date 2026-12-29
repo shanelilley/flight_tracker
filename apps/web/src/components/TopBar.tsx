@@ -1,10 +1,10 @@
 import clsx from 'clsx';
 import { Moon, Settings2, Sun } from 'lucide-react';
 import { motion } from 'motion/react';
+import { DisastersButton } from '../disasters/Disasters';
 import { setThemeOrigin, useTheme } from '../lib/theme';
 import { useSetting, useSettings } from '../state/settings';
 import { useUi } from '../state/ui';
-import { DisastersButton } from '../disasters/Disasters';
 import { LiveBadge } from './LiveBadge';
 import { LocationBar } from './LocationBar';
 import { IconButton, Segmented } from './ui';
