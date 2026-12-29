@@ -79,11 +79,32 @@ extras:
 
 ## Deploying to a Synology NAS
 
-The NAS builds the image itself from the source code, so no container registry, token or extra account is needed.
-You need DSM 7.2 or later with **Container Manager** on an Intel or AMD (x86-64) model, with at least 2 GB of RAM
-(the build peaks at about 1 GB).
+You need DSM 7.2 or later with **Container Manager** on an Intel or AMD (x86-64) model. There are two ways to
+deploy:
 
-### 1. Copy the source to the NAS
+- **[Prebuilt package](synology/INSTALL.md) (recommended).** Download the `flight-tracker-synology-<version>-amd64.zip`
+  package (or build it yourself with [`synology/build-package.ps1`](synology/build-package.ps1), which needs Docker on
+  your PC), upload it to the NAS, import the image and start it. Nothing is compiled on the NAS, so it takes seconds
+  and works on any x86-64 model. Full steps: [synology/INSTALL.md](synology/INSTALL.md).
+- **Build on the NAS from source.** The NAS builds the image itself from the source code, so no container registry,
+  token or extra account is needed. The build peaks at about 1 GB of RAM, so the NAS needs at least 2 GB.
+
+### Building the prebuilt package (on your PC)
+
+With Docker running locally:
+
+```powershell
+.\synology\build-package.ps1            # → synology\flight-tracker-synology-1.0.0-amd64.zip
+.\synology\build-package.ps1 -Version 1.2.0
+```
+
+The script builds the image for `linux/amd64` from the repository root, exports it with `docker save` and zips it
+together with `docker-compose.yml`, `.env.example` and `INSTALL.md`. Then follow
+[synology/INSTALL.md](synology/INSTALL.md) to import and run it on the NAS.
+
+### Building on the NAS from source
+
+#### 1. Copy the source to the NAS
 
 1. Get the source on your PC: `git clone https://github.com/slilley_inta/flight_tracker.git`, or on GitHub choose
    **Code → Download ZIP** and extract it.
@@ -92,7 +113,7 @@ You need DSM 7.2 or later with **Container Manager** on an Intel or AMD (x86-64)
 3. Optionally, upload [`.env.example`](.env.example) renamed to `.env` and fill in your OpenSky client, time zone
    or a different port.
 
-### 2. Create the project
+#### 2. Create the project
 
 1. In **Container Manager → Project → Create**:
    - Give it a name, e.g. `flight-tracker`.
@@ -103,7 +124,7 @@ You need DSM 7.2 or later with **Container Manager** on an Intel or AMD (x86-64)
    NAS. The project log shows its progress, and the container starts when it finishes.
 3. Open **`http://<nas-ip>:8650`**.
 
-### 3. Updating
+#### 3. Updating
 
 1. Replace the files in `docker/flight-tracker` with the new source. Keep your `.env` (and your `data` folder, if
    you [moved the data there](#storing-data-in-a-shared-folder)).
@@ -229,8 +250,9 @@ the image itself rather than pulling it from a registry.
   `tiles.openfreemap.org`.
 - **The first view pauses for a couple of seconds.** On a browser's very first visit the GPU compiles the map
   shaders once. Browsers cache the result, so later visits start instantly.
-- **The project build fails on the NAS.** The build needs internet access to Docker Hub (`node` base images) and
-  `registry.npmjs.org`. Check the project log in Container Manager, then choose **Action → Build** to retry.
+- **The project build fails on the NAS.** Only applies to the build-from-source method: the build needs internet
+  access to Docker Hub (`node` base images) and `registry.npmjs.org`. Check the project log in Container Manager,
+  then choose **Action → Build** to retry. The prebuilt package method builds nothing on the NAS.
 - **Permission denied on `/data`.** If you bind-mounted a NAS folder, run the `chown` in
   [Storing data in a shared folder](#storing-data-in-a-shared-folder).
 - **Health check.** `http://<nas-ip>:8650/api/health` reports the version and status.

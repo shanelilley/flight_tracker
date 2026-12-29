@@ -23,6 +23,9 @@ data/
 .env.*
 !.env.example
 
+# Synology deployment package output (rebuild with synology/build-package.ps1)
+synology/*.zip
+
 # test output
 playwright-report/
 test-results/

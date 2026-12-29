@@ -18,3 +18,4 @@ data
 .env.*
 Dockerfile
 docker-compose*.yml
+synology

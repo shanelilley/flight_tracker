@@ -1,0 +1,28 @@
+# Flight Tracker for Synology Container Manager (Project).
+#
+# Unlike the docker-compose.yml in the repository root, this file does NOT build an image:
+# it imports the prebuilt linux/amd64 image from the flight-tracker-*.tar file that sits
+# next to it. Import the image first (see INSTALL.md), then create the Project here.
+services:
+  flight-tracker:
+    image: flight-tracker:latest
+    container_name: flight-tracker
+    restart: unless-stopped
+    ports:
+      # Host port the web app is published on: http://<nas-ip>:8650
+      - '${FT_PORT:-8650}:8080'
+    environment:
+      TZ: ${TZ:-Australia/Sydney}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OPENSKY_CLIENT_ID: ${OPENSKY_CLIENT_ID:-}
+      OPENSKY_CLIENT_SECRET: ${OPENSKY_CLIENT_SECRET:-}
+      ADSBLOL_API_KEY: ${ADSBLOL_API_KEY:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    volumes:
+      # Saved locations, settings and the enrichment cache. The default named volume needs no
+      # permission setup; set FT_DATA=./data in .env to keep the data in a NAS folder instead
+      # (see "Storing data in a shared folder" in INSTALL.md).
+      - ${FT_DATA:-flight-tracker-data}:/data
+
+volumes:
+  flight-tracker-data:
