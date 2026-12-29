@@ -135,7 +135,7 @@ function Index() {
                 Great airline disasters
               </h2>
               <p className="mt-1 text-[12.5px] leading-snug text-muted">
-                Major accidents of the last decade, reconstructed from official investigation reports. Choose
+                Major accidents of the last three decades, reconstructed from official investigation reports. Choose
                 one to replay its flight path, read its history and the facts of the crash.
               </p>
             </div>
@@ -768,7 +768,7 @@ export function DisastersButton() {
             transition={{ duration: 0.14 }}
             role="listbox"
             aria-label="Great airline disasters"
-            className="glass absolute bottom-full left-0 z-50 mb-1.5 w-[320px] overflow-hidden rounded-2xl p-1.5"
+            className="glass absolute bottom-full left-0 z-50 mb-1.5 max-h-[60dvh] w-[320px] overflow-y-auto rounded-2xl p-1.5"
           >
             {DISASTERS.map((d) => (
               <button
