@@ -25,6 +25,7 @@ data/
 
 # Synology deployment package output (rebuild with synology/build-package.ps1)
 synology/*.zip
+synology/*.tar
 
 # test output
 playwright-report/

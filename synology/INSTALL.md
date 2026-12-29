@@ -11,6 +11,10 @@ Synology model with **Container Manager** installed. Total download and disk use
 | `.env.example`                | Optional configuration template (port, time zone, API keys).         |
 | `INSTALL.md`                  | This file.                                                           |
 
+> The same image tar is also distributed on its own as `flight-tracker-<version>-amd64.tar`
+> (next to this zip), for loading into Docker Desktop on Windows — see
+> [Running on Docker Desktop for Windows](#running-on-docker-desktop-for-windows).
+
 ## 1. Copy the package to the NAS
 
 1. In **File Station**, create a folder such as `docker/flight-tracker`.
@@ -101,6 +105,19 @@ To serve it at a host name (for example `https://flights.example.com`):
    `localhost:8650`.
 2. Under **Custom Header → Create**, add the **WebSocket** headers. Live updates use a
    WebSocket at `/ws`.
+
+## Running on Docker Desktop for Windows
+
+The image tar works anywhere Docker runs, not just on the NAS. With Docker Desktop running:
+
+```powershell
+docker load -i flight-tracker-<version>-amd64.tar
+docker run -d --name flight-tracker -p 8650:8080 flight-tracker:latest
+```
+
+Then open **`http://localhost:8650`**. The image is `linux/amd64`; Docker Desktop on Windows 11
+runs it natively on Intel/AMD PCs (WSL 2 or Hyper-V backend). To keep saved locations and
+settings between runs, add a volume: `-v flight-tracker-data:/data`.
 
 ## Troubleshooting
 

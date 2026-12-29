@@ -99,8 +99,9 @@ With Docker running locally:
 ```
 
 The script builds the image for `linux/amd64` from the repository root, exports it with `docker save` and zips it
-together with `docker-compose.yml`, `.env.example` and `INSTALL.md`. Then follow
-[synology/INSTALL.md](synology/INSTALL.md) to import and run it on the NAS.
+together with `docker-compose.yml`, `.env.example` and `INSTALL.md`. It also leaves the image tar on its own
+(`synology/flight-tracker-<version>-amd64.tar`) for loading into Docker Desktop on Windows with
+`docker load -i`. Then follow [synology/INSTALL.md](synology/INSTALL.md) to import and run it on the NAS.
 
 ### Building on the NAS from source
 

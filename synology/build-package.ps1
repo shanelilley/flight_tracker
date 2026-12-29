@@ -2,11 +2,14 @@
 #
 #   .\build-package.ps1 [-Version 1.0.0]
 #
-# Produces synology\flight-tracker-synology-<version>-amd64.zip containing:
-#   - flight-tracker-<version>-amd64.tar  (docker image archive, linux/amd64)
-#   - docker-compose.yml                  (imports the image; no build needed)
-#   - .env.example
-#   - INSTALL.md
+# Produces:
+#   synology\flight-tracker-synology-<version>-amd64.zip  containing:
+#     - flight-tracker-<version>-amd64.tar  (docker image archive, linux/amd64)
+#     - docker-compose.yml                  (imports the image; no build needed)
+#     - .env.example
+#     - INSTALL.md
+#   synology\flight-tracker-<version>-amd64.tar  (the image archive on its own,
+#     e.g. for `docker load -i` on Docker Desktop for Windows)
 #
 # Requirements: Docker Desktop (or any Docker daemon) with buildx, and Node.js 24.
 # The image is built from the repository root with --platform linux/amd64, so the
@@ -26,6 +29,7 @@ $stage = Join-Path $env:TEMP $slug
 $imageTag = "flight-tracker:$Version"
 $imageTar = Join-Path $stage "flight-tracker-$Version-amd64.tar"
 $zipPath = Join-Path $outDir "$slug.zip"
+$tarOut = Join-Path $outDir "flight-tracker-$Version-amd64.tar"
 
 Write-Host "==> Building the image for linux/amd64 (tag $imageTag)"
 Push-Location $repoRoot
@@ -50,6 +54,9 @@ try {
   Write-Host "==> Creating $zipPath"
   if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
   Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipPath -CompressionLevel Optimal
+
+  Write-Host "==> Copying the image tar to $tarOut"
+  Copy-Item $imageTar $tarOut -Force
 }
 finally {
   Pop-Location
@@ -57,4 +64,6 @@ finally {
 }
 
 $sizeMb = [math]::Round((Get-Item $zipPath).Length / 1MB, 1)
+$tarMb = [math]::Round((Get-Item $tarOut).Length / 1MB, 1)
 Write-Host "==> Done: $zipPath ($sizeMb MB)"
+Write-Host "==> Done: $tarOut ($tarMb MB)"
