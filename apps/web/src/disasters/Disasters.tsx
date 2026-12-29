@@ -736,7 +736,7 @@ export function DisastersButton() {
   }, [menuOpen]);
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="absolute bottom-12 left-3 z-30">
       <div className="glass inline-flex items-center overflow-hidden rounded-xl">
         <button
           type="button"
@@ -768,7 +768,7 @@ export function DisastersButton() {
             transition={{ duration: 0.14 }}
             role="listbox"
             aria-label="Great airline disasters"
-            className="glass absolute top-full right-0 z-50 mt-1.5 w-[320px] overflow-hidden rounded-2xl p-1.5"
+            className="glass absolute bottom-full left-0 z-50 mb-1.5 w-[320px] overflow-hidden rounded-2xl p-1.5"
           >
             {DISASTERS.map((d) => (
               <button
