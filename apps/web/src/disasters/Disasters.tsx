@@ -222,7 +222,13 @@ function Briefing({ d }: { d: Disaster }) {
         'min-[900px]:inset-x-auto min-[900px]:top-[76px] min-[900px]:right-3 min-[900px]:bottom-12 min-[900px]:w-[440px]',
       )}
     >
-      <div className="relative shrink-0 overflow-hidden bg-[radial-gradient(ellipse_at_50%_40%,#2a1220,#050b16_75%)] px-5 pt-4 pb-4">
+      <div
+        className="relative shrink-0 overflow-hidden px-5 pt-4 pb-4"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 40%, color-mix(in oklab, var(--ft-danger) 14%, var(--ft-solid)), var(--ft-solid) 78%)',
+        }}
+      >
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Pill tone="danger">
@@ -237,7 +243,6 @@ function Briefing({ d }: { d: Disaster }) {
             <IconButton
               label="Back to the disaster index"
               size="sm"
-              className="bg-black/35 text-white backdrop-blur hover:bg-black/55 hover:text-white"
               onClick={() => getDisasters().openIndex()}
             >
               <List className="size-4" />
@@ -245,7 +250,6 @@ function Briefing({ d }: { d: Disaster }) {
             <IconButton
               label="Show the whole flight path"
               size="sm"
-              className="bg-black/35 text-white backdrop-blur hover:bg-black/55 hover:text-white"
               onClick={() => flyToDisaster('route')}
             >
               <Route className="size-4" />
@@ -253,7 +257,6 @@ function Briefing({ d }: { d: Disaster }) {
             <IconButton
               label="Close briefing"
               size="sm"
-              className="bg-black/35 text-white backdrop-blur hover:bg-black/55 hover:text-white"
               onClick={close}
             >
               <X className="size-4" />
