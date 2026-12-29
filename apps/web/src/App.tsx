@@ -8,6 +8,8 @@ import { StatusBar } from './components/StatusBar';
 import { Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { Welcome } from './components/Welcome';
+import { Disasters, DisastersButton } from './disasters/Disasters';
+import { useDisasters } from './disasters/store';
 import { useOverheadAlerts } from './hooks/useOverheadAlerts';
 import { MapView } from './map/MapView';
 import { Memorial } from './memorial/Memorial';
@@ -17,17 +19,22 @@ import { useUi } from './state/ui';
 export function App() {
   const location = useUi((s) => s.location);
   const memorial = useMemorial((s) => s.open);
+  const disasters = useDisasters((s) => s.indexOpen || !!s.openId);
   useOverheadAlerts();
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-bg text-fg">
       <MapView />
       <div className="map-vignette pointer-events-none absolute inset-0 z-10" />
       <TopBar />
-      <AnimatePresence>{!location && !memorial && <Welcome key="welcome" />}</AnimatePresence>
-      {location && !memorial && <LeftPanel />}
+      <AnimatePresence>
+        {!location && !memorial && !disasters && <Welcome key="welcome" />}
+      </AnimatePresence>
+      {location && !memorial && !disasters && <LeftPanel />}
       <DetailPanel />
-      {!memorial && <MapControls />}
+      {!memorial && !disasters && <MapControls />}
       <Memorial />
+      <Disasters />
+      {!memorial && !disasters && <DisastersButton />}
       <StatusBar />
       <HoverCard />
       <Toasts />

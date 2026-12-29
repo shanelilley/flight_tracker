@@ -1,9 +1,12 @@
 import { nmToM, type LatLon, type ObserverLocation } from '@flight-tracker/shared';
 import * as maplibregl from 'maplibre-gl';
-import type { Map as MlMap, PaddingOptions } from 'maplibre-gl';
+import type { LngLatLike, Map as MlMap, PaddingOptions } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { onThemeApplied, useTheme } from '../lib/theme';
 import { live } from '../live/store';
+import { DISASTERS } from '../disasters/curated';
+import { DisasterScene, disasterBounds } from '../disasters/scene';
+import { getDisasters, useDisasters } from '../disasters/store';
 import { END, START, WRECK, type TimelineEvent } from '../memorial/mh370';
 import { MemorialScene } from '../memorial/scene';
 import { getMemorial, useMemorial } from '../memorial/store';
@@ -24,6 +27,7 @@ maplibregl.setWorkerUrl(workerUrl);
 let map: MlMap | undefined;
 let scene: FlightScene | undefined;
 let memorial: MemorialScene | undefined;
+let disaster: DisasterScene | undefined;
 let globe = false;
 let spinRaf = 0;
 let spinning = false;
@@ -149,6 +153,7 @@ export function createMap(container: HTMLElement): () => void {
   m.on('load', () => {
     getUi().setMapReady();
     if (getMemorial().open) enterMemorial();
+    else if (getDisasters().openId) enterDisasters();
     else if (getUi().location) scene?.attach();
     else startSpin();
   });
@@ -178,10 +183,14 @@ export function createMap(container: HTMLElement): () => void {
           teardownMemorial();
           getMemorial().close();
         }
+        if (disaster) {
+          teardownDisasters();
+          getDisasters().close();
+        }
         flyToLocation(s.location);
       }
-      if (!s.location && p.location && !memorial) returnToGlobe();
-      if (memorial) return;
+      if (!s.location && p.location && !memorial && !disaster) returnToGlobe();
+      if (memorial || disaster) return;
       if (s.leftOpen !== p.leftOpen || Boolean(s.selected) !== Boolean(p.selected))
         m.easeTo({ padding: mapPadding(), duration: 450 });
       if (s.selected && s.selected !== p.selected && s.follow) flyToAircraft(s.selected);
@@ -196,6 +205,13 @@ export function createMap(container: HTMLElement): () => void {
       else if (memorial && !s.playing && p.playing && s.t >= END) flyToMemorial('wreck', 3200);
     }),
   );
+  unsubs.push(
+    useDisasters.subscribe((s, p) => {
+      if (s.openId && s.nonce !== p.nonce) {
+        if (getUi().mapReady) enterDisasters();
+      } else if (!s.openId && p.openId && disaster) exitDisasters();
+    }),
+  );
   const onResize = () => m.resize();
   addEventListener('resize', onResize);
 
@@ -204,6 +220,7 @@ export function createMap(container: HTMLElement): () => void {
     unsubs.forEach((u) => u());
     removeEventListener('resize', onResize);
     teardownMemorial();
+    teardownDisasters();
     scene?.detach();
     scene = undefined;
     m.remove();
@@ -400,6 +417,102 @@ export function flyToMemorial(target: 'wreck' | 'route' | LatLon, duration = 260
     zoom: target === 'wreck' ? (wide() ? 4.4 : 3.6) : 4.8,
     pitch: target === 'wreck' ? 38 : 30,
     bearing: target === 'wreck' ? -12 : 0,
+    padding,
+    duration: reduced ? 0 : duration,
+    curve: 1.6,
+    essential: true,
+  });
+}
+
+// --- Great airline disasters ------------------------------------------------
+
+/** Keeps the briefing panel and replay bar clear of the focus point. */
+function disastersPadding(): PaddingOptions {
+  if (!wide()) return { top: TOPBAR_H, bottom: Math.round(innerHeight * 0.55), left: 0, right: 0 };
+  return { top: TOPBAR_H, bottom: 150, left: 24, right: MEMORIAL_W + 24 };
+}
+
+function enterDisasters(): void {
+  if (!map) return;
+  const m = map;
+  const d = DISASTERS.find((x) => x.id === getDisasters().openId);
+  if (!d) return;
+  stopSpin();
+  scene?.detach();
+  if (getUi().selected) getUi().select(undefined);
+  teardownDisasters();
+  if (!globe || m.getProjection()?.type !== 'globe') {
+    globe = true;
+    m.setProjection({ type: 'globe' });
+    applyStyle();
+  }
+  m.setMaxPitch(70);
+  m.touchPitch.enable();
+  // The deck overlay picks its globe view when it is added, so it must be attached after the projection switch.
+  disaster = new DisasterScene(m, flyToDisasterEvent);
+  disaster.attach(d);
+  flyToDisaster('route', 5200);
+}
+
+function teardownDisasters(): void {
+  if (!disaster) return;
+  disaster.detach();
+  disaster = undefined;
+}
+
+function exitDisasters(): void {
+  if (!map) return;
+  const m = map;
+  teardownDisasters();
+  const view = getUi().view;
+  const loc = getUi().location;
+  m.once('moveend', () => {
+    if (disaster) return;
+    if (view === '3d') {
+      m.setMaxPitch(85);
+    } else {
+      m.setMaxPitch(0);
+      m.touchPitch.disable();
+    }
+  });
+  if (loc) flyToLocation(loc);
+  else returnToGlobe();
+}
+
+function flyToDisasterEvent(ev: TimelineEvent): void {
+  const s = getDisasters();
+  s.pause();
+  s.seek(ev.t);
+  s.setFocus(ev.id);
+  if (ev.pos) flyToDisaster(ev.pos);
+}
+
+/** Camera moves within a disaster briefing: the whole route, or a point of interest. */
+export function flyToDisaster(target: 'route' | LatLon, duration = 2600): void {
+  if (!map || !disaster) return;
+  const m = map;
+  const d = DISASTERS.find((x) => x.id === getDisasters().openId);
+  if (!d) return;
+  const padding = disastersPadding();
+  const reduced = getSettings().reducedMotion;
+  if (target === 'route') {
+    const cam = m.cameraForBounds(disasterBounds(d) as [LngLatLike, LngLatLike], { padding });
+    m.flyTo({
+      center: cam?.center ?? [0, 0],
+      zoom: Math.min(cam?.zoom ?? 3, 6.5),
+      pitch: 18,
+      bearing: 0,
+      padding,
+      duration: reduced ? 0 : duration,
+      essential: true,
+    });
+    return;
+  }
+  m.flyTo({
+    center: [target.lon, target.lat],
+    zoom: wide() ? 5.4 : 4.4,
+    pitch: 30,
+    bearing: 0,
     padding,
     duration: reduced ? 0 : duration,
     curve: 1.6,

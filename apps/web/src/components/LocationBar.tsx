@@ -26,6 +26,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { timeAgo } from '../lib/format';
+import { matchDisaster } from '../disasters/search';
+import { getDisasters } from '../disasters/store';
 import { isMh370EasterEgg } from '../memorial/mh370';
 import { getMemorial } from '../memorial/store';
 import { useSetting } from '../state/settings';
@@ -348,6 +350,15 @@ export function LocationBar({ hero = false }: { hero?: boolean }) {
               setOpen(false);
               inputRef.current?.blur();
               getMemorial().start();
+              return;
+            }
+            const disaster = matchDisaster(e.target.value);
+            if (disaster) {
+              setText('');
+              setPicked(undefined);
+              setOpen(false);
+              inputRef.current?.blur();
+              getDisasters().open(disaster.id);
               return;
             }
             setText(e.target.value);

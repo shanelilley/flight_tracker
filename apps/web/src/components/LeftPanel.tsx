@@ -9,6 +9,8 @@ import { useTheme, type ResolvedTheme } from '../lib/theme';
 import { visibleTracks, type Track } from '../live/store';
 import { flyToAircraft } from '../map/controller';
 import { altitudeColor, rgbCss } from '../map/palette';
+import { matchDisaster } from '../disasters/search';
+import { getDisasters } from '../disasters/store';
 import { isMh370EasterEgg } from '../memorial/mh370';
 import { getMemorial } from '../memorial/store';
 import { routeCache } from '../state/enrich';
@@ -184,6 +186,13 @@ function AircraftList() {
                 setQuery('');
                 e.currentTarget.blur();
                 getMemorial().start();
+                return;
+              }
+              const disaster = matchDisaster(e.target.value);
+              if (disaster) {
+                setQuery('');
+                e.currentTarget.blur();
+                getDisasters().open(disaster.id);
                 return;
               }
               setQuery(e.target.value);
