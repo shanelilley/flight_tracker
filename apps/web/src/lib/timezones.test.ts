@@ -41,10 +41,21 @@ describe('gridLines', () => {
     expect(meridians).toEqual([-10, -5, 0, 5, 10]);
     expect(parallels).toEqual([-5, 0, 5]);
   });
-  it('derives offsets from longitude and latitude', () => {
-    const lines = gridLines({ west: 149, south: 0, east: 151, north: 1 }, 1, 1);
+  it('resolves real civil zones, not solar time (Sydney in January)', () => {
+    // 150°E is solar +10:00, but the sample latitude falls in the
+    // Australia/Sydney zone which is UTC+11 during DST.
+    const ts = Date.UTC(2026, 0, 15, 12, 0, 0);
+    const lines = gridLines({ west: 149, south: -35, east: 151, north: -33 }, 1, 1, ts);
     const meridian = lines.find((l) => l.kind === 'meridian' && l.value === 150);
-    expect(meridian?.offsetMinutes).toBe(600);
+    expect(meridian?.zone).toBe('Australia/Sydney');
+    expect(meridian?.offsetMinutes).toBe(660);
+  });
+  it('resolves fixed ocean zones near the dateline', () => {
+    const ts = Date.UTC(2026, 5, 15, 12, 0, 0);
+    const lines = gridLines({ west: -140, south: -2, east: -138, north: 2 }, 1, 1, ts);
+    const meridian = lines.find((l) => l.kind === 'meridian' && l.value === -140);
+    expect(meridian?.zone).toBe('Etc/GMT+9');
+    expect(meridian?.offsetMinutes).toBe(-540);
   });
 });
 

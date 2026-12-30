@@ -1,10 +1,13 @@
 /**
  * Local-time helpers for the observer location and the time-zone overlay.
  *
- * The IANA zone name is resolved from the browser's timezone database
- * (Intl.DateTimeFormat) and cross-checked against the location's longitude so
- * the displayed offset always matches where the map is centred.
+ * The IANA zone name for any coordinate is resolved from the bundled
+ * tz-lookup dataset (a compact GeoJSON of IANA zone boundaries), so the
+ * overlay shows real civil time zones — not solar time — everywhere on the
+ * map. Offsets are computed with Intl.DateTimeFormat (DST aware).
  */
+
+import tzLookup from 'tz-lookup';
 
 export interface ZoneInfo {
   /** IANA zone name, e.g. "Australia/Sydney". */
@@ -23,18 +26,9 @@ export function zoneAt(lat: number, lon: number): string | undefined {
   if (zoneCache.has(key)) return zoneCache.get(key);
   let name: string | undefined;
   try {
-    name = new Intl.DateTimeFormat('en-AU', { timeZoneName: 'longOffset' })
-      .resolvedOptions()
-      .timeZone;
+    name = tzLookup(lat, lon);
   } catch {
     name = undefined;
-  }
-  // Sanity check: the browser zone should be within a few hours of the
-  // longitude-derived solar offset; otherwise fall back to a fixed offset.
-  if (name) {
-    const solar = Math.round((lon / 15) * 60);
-    const offset = offsetAt(name, Date.now());
-    if (Math.abs(offset - solar) > 150) name = undefined;
   }
   zoneCache.set(key, name);
   return name;
@@ -134,23 +128,48 @@ export interface GridLine {
   value: number;
   /** Offset from UTC in minutes at the given instant. */
   offsetMinutes: number;
+  /** IANA zone name for the sample point, when resolvable. */
+  zone?: string;
+}
+
+/**
+ * Real civil-time offset for a sample point: resolve the IANA zone from the
+ * bundled boundary dataset and compute its DST-aware offset. Falls back to
+ * the longitude-derived solar offset when the zone cannot be resolved
+ * (open ocean, polar regions).
+ */
+function civilOffsetAt(lat: number, lon: number, ts: number): { offsetMinutes: number; zone?: string } {
+  const zone = zoneAt(lat, lon);
+  if (zone) {
+    try {
+      return { offsetMinutes: offsetAt(zone, ts), zone };
+    } catch {
+      /* fall through to solar */
+    }
+  }
+  return { offsetMinutes: Math.round((lon / 15) * 60) };
 }
 
 export function gridLines(
   bounds: { west: number; south: number; east: number; north: number },
   lonStep: number,
   latStep: number,
+  ts = Date.now(),
 ): GridLine[] {
   const out: GridLine[] = [];
   const west = Math.max(-180, bounds.west);
   const east = Math.min(180, bounds.east);
   const south = Math.max(-84, bounds.south);
   const north = Math.min(84, bounds.north);
+  const midLat = Math.min(80, Math.max(-80, (south + north) / 2));
+  const midLon = Math.min(180, Math.max(-180, (west + east) / 2));
   for (let lon = Math.ceil(west / lonStep) * lonStep; lon <= east; lon += lonStep) {
-    out.push({ kind: 'meridian', value: lon, offsetMinutes: Math.round((lon / 15) * 60) });
+    // Sample at the map's centre latitude so meridian labels reflect the
+    // zones actually in view, not a fixed latitude band.
+    out.push({ kind: 'meridian', value: lon, ...civilOffsetAt(midLat, lon, ts) });
   }
   for (let lat = Math.ceil(south / latStep) * latStep; lat <= north; lat += latStep) {
-    out.push({ kind: 'parallel', value: lat, offsetMinutes: Math.round((lat / 15) * 60) });
+    out.push({ kind: 'parallel', value: lat, ...civilOffsetAt(lat, midLon, ts) });
   }
   return out;
 }

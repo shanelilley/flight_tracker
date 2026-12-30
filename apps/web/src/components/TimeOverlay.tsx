@@ -96,6 +96,8 @@ interface GridCell {
   kind: 'meridian' | 'parallel';
   value: number;
   offsetMinutes: number;
+  /** IANA zone name for the sample point, when resolvable. */
+  zone?: string;
   /** Screen position of the label. */
   x: number;
   y: number;
@@ -123,6 +125,7 @@ function computeCells(): GridCell[] {
         kind: 'meridian',
         value: line.value,
         offsetMinutes: line.offsetMinutes,
+        zone: line.zone,
         x: p.x,
         y: size.height * 0.42,
       });
@@ -134,6 +137,7 @@ function computeCells(): GridCell[] {
         kind: 'parallel',
         value: line.value,
         offsetMinutes: line.offsetMinutes,
+        zone: line.zone,
         x: size.width * 0.3,
         y: p.y,
       });
@@ -191,7 +195,9 @@ export function TimezoneOverlay() {
             .filter((c) => c.kind === 'meridian')
             .map((c) => {
               const isHome =
-                zone !== undefined && Math.abs(c.offsetMinutes - zone.offsetMinutes) < 60;
+                zone !== undefined &&
+                (c.zone === zone.name ||
+                  (c.zone === undefined && Math.abs(c.offsetMinutes - zone.offsetMinutes) < 60));
               return (
                 <div key={c.key} className="absolute" style={{ left: c.x, top: c.y }}>
                   <div
