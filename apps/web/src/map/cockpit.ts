@@ -1,24 +1,33 @@
 /**
  * Cockpit-view camera controller.
  *
- * While the cockpit is open the map camera is driven every frame from the
- * selected aircraft's live pose: the camera sits at the aircraft, pitched
- * far forward, with the bearing equal to the aircraft's track plus any
+ * Places the map camera *at* the selected aircraft — in the pilot's seat —
+ * and drives it every frame from the aircraft's live pose: the camera sits
+ * at the aircraft's position and altitude, pitched forward toward the
+ * horizon, with the bearing equal to the aircraft's track plus any
  * mouse-driven look-around offset. Dragging the map looks around; releasing
- * eases the view back to behind the aircraft.
+ * eases the view back to straight ahead.
+ *
+ * MapLibre 6 exposes `calculateCameraOptionsFromCameraLngLatAltRotation`,
+ * which solves the orbit-camera center/zoom that reproduces a given camera
+ * position, altitude, bearing, pitch and roll. That is what puts the eye
+ * point inside the aircraft instead of above it.
  */
 
-import { angleDiff, normalizeDeg } from '@flight-tracker/shared';
-import { getSettings } from '../state/settings';
+import { normalizeDeg } from '@flight-tracker/shared';
 import { getUi } from '../state/ui';
 import { currentPose, live, serverNow } from '../live/store';
 import type { Map as MlMap } from 'maplibre-gl';
 
-const COCKPIT_ZOOM = 16.5;
-const COCKPIT_PITCH = 78;
-const LOOK_DECAY_PER_S = 0.55; // fraction of the look offset remaining per second after release
-const MAX_LOOK_PITCH = 35;
-const MAX_LOOK_BEARING = 170;
+const COCKPIT_ZOOM = 17;
+/** Pitch of the pilot's eye line: just above the horizon, like sitting in the seat. */
+const COCKPIT_PITCH = 8;
+/** Camera altitude above the aircraft's own altitude, in metres (eye height in the seat). */
+const EYE_HEIGHT_M = 4;
+const LOOK_DECAY_PER_S = 0.4; // fraction of the look offset remaining per second after release
+const MAX_LOOK_PITCH = 40;
+const MAX_LOOK_BEARING = 175;
+const MAX_ROLL_DEG = 35;
 
 interface LookState {
   /** User look-around offsets from the aircraft axis. */
@@ -35,6 +44,8 @@ let lastTs = 0;
 let detachInput: (() => void) | undefined;
 /** Camera state to restore when the cockpit closes. */
 let saved: { center: [number, number]; zoom: number; pitch: number; bearing: number } | undefined;
+/** Previous max pitch, restored on exit. */
+let savedMaxPitch: number | undefined;
 
 export function cockpitActive(): boolean {
   return raf !== 0;
@@ -48,7 +59,10 @@ export function enterCockpit(m: MlMap): void {
     pitch: m.getPitch(),
     bearing: m.getBearing(),
   };
+  savedMaxPitch = m.getMaxPitch();
   look = { bearing: 0, pitch: 0, dragging: false, lastX: 0, lastY: 0 };
+  // The eye line needs pitch beyond the 3D view's limit.
+  m.setMaxPitch(85);
   m.dragPan.disable();
   m.dragRotate.disable();
   m.keyboard.disable();
@@ -74,6 +88,10 @@ export function exitCockpit(m: MlMap): void {
   m.scrollZoom.enable();
   m.doubleClickZoom.enable();
   m.boxZoom.enable();
+  if (savedMaxPitch !== undefined) {
+    m.setMaxPitch(savedMaxPitch);
+    savedMaxPitch = undefined;
+  }
   if (saved) {
     const s = saved;
     saved = undefined;
@@ -127,7 +145,7 @@ function step(ts: number): void {
     return;
   }
 
-  // Ease the look offset back behind the aircraft when not dragging.
+  // Ease the look offset back to straight ahead when not dragging.
   if (!look.dragging) {
     const k = Math.pow(LOOK_DECAY_PER_S, dt);
     look.bearing *= k;
@@ -139,23 +157,24 @@ function step(ts: number): void {
   const pose = currentPose(track, serverNow());
   const heading = normalizeDeg(pose.trackDeg ?? track.k.trackDeg ?? 0);
   const bearing = normalizeDeg(heading + look.bearing);
-  const pitch = clamp(COCKPIT_PITCH + look.pitch, 0, 85);
+  const pitch = clamp(COCKPIT_PITCH + look.pitch, -MAX_LOOK_PITCH, 85);
+  // Bank with the aircraft, capped so the horizon stays recognisable.
+  const roll = clamp(track.ac.rollDeg ?? 0, -MAX_ROLL_DEG, MAX_ROLL_DEG);
 
-  // Nudge the camera toward the target each frame; jumpTo keeps it glued to the aircraft.
-  const center = m.getCenter();
-  const zoom = m.getZoom();
-  const curBearing = m.getBearing();
-  const curPitch = m.getPitch();
-  const ease = getSettings().reducedMotion ? 1 : 1 - Math.pow(0.0001, dt); // ~fast critically-damped approach
-  m.jumpTo({
-    center: [
-      center.lng + (pose.lon - center.lng) * ease,
-      center.lat + (pose.lat - center.lat) * ease,
-    ],
-    zoom: zoom + (COCKPIT_ZOOM - zoom) * ease,
-    bearing: curBearing + angleDiff(curBearing, bearing) * ease,
-    pitch: curPitch + (pitch - curPitch) * ease,
-  });
+  // Camera altitude: the aircraft's altitude plus the pilot's eye height.
+  const altFt = pose.altFt ?? 0;
+  const cameraAltM = altFt * 0.3048 + EYE_HEIGHT_M;
+
+  const opts = m.calculateCameraOptionsFromCameraLngLatAltRotation(
+    [pose.lon, pose.lat],
+    cameraAltM,
+    bearing,
+    pitch,
+    roll,
+  );
+  // Snap straight to the solved camera each frame: the eye point must stay
+  // glued to the aircraft, so there is nothing to ease.
+  m.jumpTo({ ...opts, zoom: Math.max(opts.zoom ?? COCKPIT_ZOOM, COCKPIT_ZOOM) });
 
   raf = requestAnimationFrame(step);
 }

@@ -248,7 +248,8 @@ export class FlightScene {
       t.pose = pose;
       const alpha = trackAlpha(t, now);
       if (alpha <= 0.01) continue;
-      const selected = ui.selected === t.hex;
+      // In the cockpit view the selected aircraft is the camera itself: don't draw it.
+      const selected = ui.selected === t.hex && !ui.cockpit;
       const hot = selected || ui.highlight === t.hex || this.hoveredHex === t.hex;
       const altM = (pose.altFt ?? 0) * FT_TO_M * settings.altitudeScale3d;
       const z = is3d && !t.ac.onGround ? altM : 0;
@@ -286,7 +287,7 @@ export class FlightScene {
     items.sort((a, b) => Number(a.hot) - Number(b.hot) || a.pos[2] - b.pos[2]);
 
     // --- Follow the selected aircraft --------------------------------------------------------
-    if (ui.follow && ui.selected) {
+    if (ui.follow && ui.selected && !ui.cockpit) {
       const sel = live.tracks.get(ui.selected);
       if (sel && !this.map.isMoving()) this.map.jumpTo({ center: [sel.pose.lon, sel.pose.lat] });
     }
@@ -305,6 +306,7 @@ export class FlightScene {
     const labels: LabelItem[] = [];
     if (settings.labelMode !== 'none') {
       for (const it of items) {
+        if (ui.cockpit && it.hex === ui.selected) continue; // the camera is inside it
         if (!this.labelSet.has(it.hex) && !it.selected) continue;
         const name = displayName(it.t.ac);
         let text = name;
