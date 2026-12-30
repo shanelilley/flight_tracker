@@ -1,4 +1,5 @@
 import { AnimatePresence } from 'motion/react';
+import { CockpitView } from './components/CockpitView';
 import { DetailPanel } from './components/DetailPanel';
 import { HoverCard } from './components/HoverCard';
 import { LeftPanel } from './components/LeftPanel';
@@ -33,6 +34,7 @@ export function App() {
       </AnimatePresence>
       {location && !memorial && !disasters && <LeftPanel />}
       <DetailPanel />
+      <CockpitView />
       {!memorial && !disasters && <MapControls />}
       <Memorial />
       <Disasters />

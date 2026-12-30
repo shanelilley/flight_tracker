@@ -38,11 +38,14 @@ interface UiStore {
   settingsOpen: boolean;
   /** Time-zone overlay laying local times across the map. */
   timezoneOverlay: boolean;
+  /** First-person cockpit view of the selected aircraft. */
+  cockpit: boolean;
   view: ViewMode;
   mapReady: boolean;
   setLocation(loc: ObserverLocation): void;
   clearLocation(): void;
   select(hex: string | undefined, opts?: { follow?: boolean }): void;
+  setCockpit(open?: boolean): void;
   setHovered(h: Hovered | undefined): void;
   setHighlight(hex: string | undefined): void;
   setFollow(on: boolean): void;
@@ -62,6 +65,7 @@ export const useUi = create<UiStore>((set, get) => ({
   leftOpen: true,
   settingsOpen: false,
   timezoneOverlay: false,
+  cockpit: false,
   view: getSettings().defaultView,
   mapReady: false,
   setLocation(loc) {
@@ -76,6 +80,7 @@ export const useUi = create<UiStore>((set, get) => ({
       selected: undefined,
       follow: false,
       hovered: undefined,
+      cockpit: false,
     });
   },
   clearLocation() {
@@ -84,10 +89,18 @@ export const useUi = create<UiStore>((set, get) => ({
     } catch {
       // Non-fatal.
     }
-    set({ location: undefined, selected: undefined, follow: false });
+    set({ location: undefined, selected: undefined, follow: false, cockpit: false });
   },
   select(hex, opts) {
-    set({ selected: hex, follow: hex ? (opts?.follow ?? false) : false });
+    set({
+      selected: hex,
+      follow: hex ? (opts?.follow ?? false) : false,
+      cockpit: hex ? get().cockpit : false,
+    });
+  },
+  setCockpit(open) {
+    const next = open ?? !get().cockpit;
+    if (get().cockpit !== next) set({ cockpit: next });
   },
   setHovered(h) {
     const cur = get().hovered;

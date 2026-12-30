@@ -55,7 +55,10 @@ export function DetailPanel() {
   useEffect(() => {
     if (!selected) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) getUi().select(undefined);
+      if (e.key !== 'Escape' || e.target instanceof HTMLInputElement) return;
+      // Esc exits the cockpit first; the cockpit overlay handles its own capture.
+      if (getUi().cockpit) return;
+      getUi().select(undefined);
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -142,6 +145,17 @@ function Panel({ track }: { track: Track }) {
               onClick={() => flyToAircraft(track.hex)}
             >
               <Crosshair className="size-4" />
+            </IconButton>
+            <IconButton
+              label="Cockpit view"
+              size="sm"
+              className="bg-black/35 text-white backdrop-blur hover:bg-black/55 hover:text-white"
+              onClick={() => {
+                getUi().setFollow(false);
+                getUi().setCockpit(true);
+              }}
+            >
+              <Eye className="size-4" />
             </IconButton>
             <IconButton
               label="Close"

@@ -12,6 +12,7 @@ import { MemorialScene } from '../memorial/scene';
 import { getMemorial, useMemorial } from '../memorial/store';
 import { getSettings, useSettings } from '../state/settings';
 import { getUi, useUi } from '../state/ui';
+import { enterCockpit, exitCockpit, setCockpitMap } from './cockpit';
 import { FlightScene } from './scene';
 import { buildStyle } from './style';
 
@@ -147,6 +148,7 @@ export function createMap(container: HTMLElement): () => void {
     touchPitch: is3d,
   });
   map = m;
+  setCockpitMap(m);
   if (loc) m.setPadding(mapPadding());
   scene = new FlightScene(m);
 
@@ -191,6 +193,12 @@ export function createMap(container: HTMLElement): () => void {
       }
       if (!s.location && p.location && !memorial && !disaster) returnToGlobe();
       if (memorial || disaster) return;
+      if (s.cockpit !== p.cockpit) {
+        if (s.cockpit && s.selected) enterCockpit(m);
+        else if (!s.cockpit && p.cockpit) exitCockpit(m);
+        return;
+      }
+      if (s.cockpit) return; // the cockpit camera owns the map while it is open
       if (s.leftOpen !== p.leftOpen || Boolean(s.selected) !== Boolean(p.selected))
         m.easeTo({ padding: mapPadding(), duration: 450 });
       if (s.selected && s.selected !== p.selected && s.follow) flyToAircraft(s.selected);
@@ -219,6 +227,8 @@ export function createMap(container: HTMLElement): () => void {
     stopSpin();
     unsubs.forEach((u) => u());
     removeEventListener('resize', onResize);
+    if (getUi().cockpit) exitCockpit(m);
+    setCockpitMap(undefined);
     teardownMemorial();
     teardownDisasters();
     scene?.detach();
