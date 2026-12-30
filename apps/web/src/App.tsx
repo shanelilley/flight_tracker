@@ -5,6 +5,7 @@ import { LeftPanel } from './components/LeftPanel';
 import { MapControls } from './components/MapControls';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { StatusBar } from './components/StatusBar';
+import { TimezoneOverlay } from './components/TimeOverlay';
 import { Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { Welcome } from './components/Welcome';
@@ -25,6 +26,7 @@ export function App() {
     <main className="relative h-dvh w-screen overflow-hidden bg-bg text-fg">
       <MapView />
       <div className="map-vignette pointer-events-none absolute inset-0 z-10" />
+      <TimezoneOverlay />
       <TopBar />
       <AnimatePresence>
         {!location && !memorial && !disasters && <Welcome key="welcome" />}

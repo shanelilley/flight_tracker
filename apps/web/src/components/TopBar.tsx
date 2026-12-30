@@ -7,6 +7,7 @@ import { useSetting, useSettings } from '../state/settings';
 import { useUi } from '../state/ui';
 import { LiveBadge } from './LiveBadge';
 import { LocationBar } from './LocationBar';
+import { FullscreenToggle, LocalTimeBadge } from './TimeOverlay';
 import { IconButton, Segmented } from './ui';
 
 export function BrandMark({ size = 36, className }: { size?: number; className?: string }) {
@@ -97,6 +98,7 @@ export function TopBar() {
       <div className="pointer-events-auto flex min-w-0 flex-1 items-center justify-center gap-3">
         {location && <LocationBar />}
         <DisastersButton />
+        {location && <LocalTimeBadge />}
       </div>
       <div className="glass pointer-events-auto flex h-12 items-center gap-1 rounded-2xl px-1.5">
         {location && <LiveBadge />}
@@ -111,6 +113,7 @@ export function TopBar() {
           className="hidden md:inline-flex"
         />
         <ThemeToggle />
+        <FullscreenToggle />
         <IconButton label="Settings" onClick={() => setSettingsOpen(true)}>
           <Settings2 className="size-[18px]" />
         </IconButton>

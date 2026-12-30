@@ -1,6 +1,6 @@
 import type { Settings } from '@flight-tracker/shared';
 import clsx from 'clsx';
-import { Box, Layers, LocateFixed, Map as MapIcon, Minus, Plus, X } from 'lucide-react';
+import { Box, Globe2, Layers, LocateFixed, Map as MapIcon, Minus, Plus, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMedia } from '../hooks/useTicker';
@@ -15,6 +15,7 @@ export function MapControls() {
   const ready = useUi((s) => s.mapReady);
   const location = useUi((s) => s.location);
   const selected = useUi((s) => s.selected);
+  const tzOverlay = useUi((s) => s.timezoneOverlay);
   const wide = useMedia('(min-width: 900px)');
   const [bearing, setBearing] = useState(0);
   const [pitch, setPitch] = useState(0);
@@ -61,6 +62,13 @@ export function MapControls() {
           </IconButton>
           <IconButton label="Back to my location" onClick={recenter}>
             <LocateFixed className="size-[18px]" />
+          </IconButton>
+          <IconButton
+            label="Time-zone overlay — local time across the map"
+            active={tzOverlay}
+            onClick={() => getUi().setTimezoneOverlay()}
+          >
+            <Globe2 className="size-[18px]" />
           </IconButton>
         </div>
         <div className="glass flex flex-col rounded-2xl p-1">

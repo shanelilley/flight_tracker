@@ -36,6 +36,8 @@ interface UiStore {
   leftPanel: LeftPanel;
   leftOpen: boolean;
   settingsOpen: boolean;
+  /** Time-zone overlay laying local times across the map. */
+  timezoneOverlay: boolean;
   view: ViewMode;
   mapReady: boolean;
   setLocation(loc: ObserverLocation): void;
@@ -47,6 +49,7 @@ interface UiStore {
   setLeftPanel(p: LeftPanel): void;
   toggleLeft(open?: boolean): void;
   setSettingsOpen(open: boolean): void;
+  setTimezoneOverlay(open?: boolean): void;
   setView(v: ViewMode): void;
   setMapReady(): void;
 }
@@ -58,6 +61,7 @@ export const useUi = create<UiStore>((set, get) => ({
   leftPanel: 'list',
   leftOpen: true,
   settingsOpen: false,
+  timezoneOverlay: false,
   view: getSettings().defaultView,
   mapReady: false,
   setLocation(loc) {
@@ -105,6 +109,9 @@ export const useUi = create<UiStore>((set, get) => ({
   },
   setSettingsOpen(open) {
     set({ settingsOpen: open });
+  },
+  setTimezoneOverlay(open) {
+    set({ timezoneOverlay: open ?? !get().timezoneOverlay });
   },
   setView(v) {
     set({ view: v });
